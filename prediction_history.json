@@ -1,0 +1,13 @@
+[
+  {
+    "symbol": "BTCUSDT",
+    "predicted_price": 12345.67,
+    "timestamp_start": 1747621347,
+    "entry_window_minutes": 2,
+    "status": "pending",
+    "modules_used": [
+      "model"
+    ],
+    "id": "1747621347"
+  }
+]

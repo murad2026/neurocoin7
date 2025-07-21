@@ -1,0 +1,17 @@
+{
+    "BTC": "bitcoin",
+    "ETH": "ethereum",
+    "SOL": "solana",
+    "ADA": "cardano",
+    "BNB": "binance-coin",
+    "XRP": "ripple",
+    "DOGE": "dogecoin",
+    "DOT": "polkadot",
+    "MATIC": "polygon",
+    "LTC": "litecoin",
+    "LINK": "chainlink",
+    "AVAX": "avalanche-2",
+    "TRX": "tron",
+    "SHIB": "shiba-inu"
+  }
+  
