@@ -1,0 +1,33 @@
+{
+  "id": "1753445561",
+  "timestamp_start": 1753445561,
+  "entry_window_minutes": 49,
+  "symbol": "BTCUSDT",
+  "interval": "1h",
+  "predicted_price": 105175.09375,
+  "current_price": 116413.55,
+  "real_price": "",
+  "status": "sent",
+  "modules_used": [
+    "model",
+    "news",
+    "social",
+    "whales",
+    "onchain",
+    "events"
+  ],
+  "confidence_weights": "",
+  "trend": "Bearish",
+  "investment": 1000,
+  "min_amount": 507.47,
+  "max_amount": 9504.63,
+  "min_success_probability": 69.49,
+  "max_success_probability": 58.59,
+  "safe_trade_window": 29.216150199999998,
+  "entry_period": "1h",
+  "short_term_prediction": "Bearish",
+  "optimal_entry_hour": "17:00 - 18:00 UTC",
+  "optimal_hour_volume": 616.2079475,
+  "optimal_hour_volatility": 770.6460355816009,
+  "error_message": ""
+}

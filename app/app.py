@@ -1,4 +1,7 @@
+import sys
 import os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+from telegram_queue import enqueue_telegram_signal
 import json
 import time
 import pickle
@@ -15,6 +18,7 @@ from tensorflow.keras.models import load_model
 from flask_cors import CORS
 from prometheus_flask_exporter import PrometheusMetrics
 from dotenv import load_dotenv
+
 
 # --- Импорт внутренних модулей проекта ---
 from app.news_sentiment import get_news_sentiment
@@ -239,8 +243,8 @@ def predict(symbol):
         prediction_entry = make_prediction(symbol, interval)
         save_prediction_to_history(prediction_entry)
         log_prediction_entry(prediction_entry)
-        send_trade_signal(prediction_entry, TELEGRAM_CHAT_ID)
-        schedule_result_send(prediction_entry, TELEGRAM_CHAT_ID)
+        enqueue_telegram_signal(prediction_entry)
+        #schedule_result_send(prediction_entry, TELEGRAM_CHAT_ID)
         timestamp_now = int(time.time())
         return jsonify({
             "status": "success",

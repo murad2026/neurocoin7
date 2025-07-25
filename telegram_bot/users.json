@@ -1,0 +1,7 @@
+{
+  "user_chat_id": {
+    "subscription": "free" | "pro",
+    "payment_tx_hashes": []
+  },
+  ...
+}
