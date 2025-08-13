@@ -36,6 +36,7 @@ from app.final_accuracy import evaluate_predictions
 from app.whale_activity import get_whale_activity
 from app.investment_logic import calculate_investment_limits, calculate_success_probabilities
 from app.entry_window_logic import calculate_entry_window_minutes
+from app.adaptive_learning import get_adaptive_params
 from app.symbol_utils import (
     normalize_symbol_for_whales,
     normalize_symbol_for_social,
@@ -224,19 +225,23 @@ def calculate_atr(df: pd.DataFrame, period: int = 14) -> float:
     return max(atr_value, 1e-8)
 
 def build_trade_plan(current_price: float, direction: str, atr_value: float) -> dict:
+    # Получаем адаптивные параметры
+    adaptive_params = get_adaptive_params()
+    
     entry_padding = 0.25 * atr_value
     entry_low = current_price - entry_padding
     entry_high = current_price + entry_padding
+    
     if direction == "Long":
-        stop_loss = current_price - 1.5 * atr_value
-        take_profit_1 = current_price + 1.0 * atr_value
-        take_profit_2 = current_price + 2.0 * atr_value
+        stop_loss = current_price - adaptive_params.atr_sl_multiplier * atr_value
+        take_profit_1 = current_price + adaptive_params.atr_tp_multiplier * atr_value * 0.5  # 50% от TP множителя
+        take_profit_2 = current_price + adaptive_params.atr_tp_multiplier * atr_value
         rr1 = (take_profit_1 - current_price) / (current_price - stop_loss) if current_price > stop_loss else 0.0
         rr2 = (take_profit_2 - current_price) / (current_price - stop_loss) if current_price > stop_loss else 0.0
     else:
-        stop_loss = current_price + 1.5 * atr_value
-        take_profit_1 = current_price - 1.0 * atr_value
-        take_profit_2 = current_price - 2.0 * atr_value
+        stop_loss = current_price + adaptive_params.atr_sl_multiplier * atr_value
+        take_profit_1 = current_price - adaptive_params.atr_tp_multiplier * atr_value * 0.5
+        take_profit_2 = current_price - adaptive_params.atr_tp_multiplier * atr_value
         rr1 = (current_price - take_profit_1) / (stop_loss - current_price) if stop_loss > current_price else 0.0
         rr2 = (current_price - take_profit_2) / (stop_loss - current_price) if stop_loss > current_price else 0.0
     return {

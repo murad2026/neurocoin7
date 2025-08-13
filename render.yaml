@@ -1,15 +1,23 @@
 services:
-  # Основной API сервер
+  # Main API Service
   - type: web
     name: neurocoin-api
     env: python
     buildCommand: pip install -r requirements.txt
     startCommand: python -m app.app
     envVars:
-      - key: FEATURE_DEGRADED
-        value: "1"
       - key: PORT
-        value: "10000"
+        generateValue: true
+      - key: BINANCE_API_KEY
+        sync: false
+      - key: BINANCE_SECRET_KEY
+        sync: false
+      - key: NEWS_API_KEY
+        sync: false
+      - key: LUNARCRUSH_API_KEY
+        sync: false
+      - key: SANTIMENT_API_KEY
+        sync: false
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_CHAT_ID
@@ -18,8 +26,28 @@ services:
         sync: false
       - key: HTTPS_PROXY
         sync: false
+      - key: FEATURE_DEGRADED
+        value: "0"
+      - key: FEATURE_USE_SANTIMENT
+        value: "0"
+      - key: FEATURE_USE_NEWS_SENTIMENT
+        value: "1"
+      - key: FEATURE_USE_SOCIAL_SENTIMENT
+        value: "1"
+      - key: FEATURE_USE_EVENTS
+        value: "1"
 
-  # Telegram Worker (Background Service)
+  # Streamlit Dashboard
+  - type: web
+    name: neurocoin-dashboard
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run streamlit_app.py --server.port=$PORT --server.address=0.0.0.0 --server.headless=true --server.enableCORS=false
+    envVars:
+      - key: PORT
+        generateValue: true
+
+  # Telegram Queue Worker
   - type: worker
     name: neurocoin-telegram
     env: python
@@ -34,33 +62,98 @@ services:
         sync: false
       - key: TELEGRAM_CHAT_ID
         sync: false
+      - key: TELEGRAM_QUEUE_PATH
+        value: "/opt/render/project/src/telegram_queue"
 
-  # Outcomes Evaluator (Background Service)
-  - type: worker
+  # Outcomes Evaluator (every 30 minutes)
+  - type: cron
     name: neurocoin-outcomes
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: |
-      while true; do
-        python evaluate_outcomes.py
-        sleep 300
-      done
+    schedule: "*/30 * * * *"
+    startCommand: python evaluate_outcomes.py
+    envVars:
+      - key: BINANCE_API_KEY
+        sync: false
+      - key: BINANCE_SECRET_KEY
+        sync: false
+      - key: HTTP_PROXY
+        sync: false
+      - key: HTTPS_PROXY
+        sync: false
 
-  # Quality Plans Generator (Cron Job)
+  # Quality Plans Generator (every 8 hours: 8AM, 4PM, 12AM UTC)
   - type: cron
-    name: neurocoin-quality
+    name: neurocoin-quality-plans
     env: python
     buildCommand: pip install -r requirements.txt
-    schedule: "0 8,14,20 * * *"
+    schedule: "0 8,16,0 * * *"
     startCommand: python generate_quality_plans.py
+    envVars:
+      - key: API_BASE_URL
+        value: "https://neurocoin-api.onrender.com"
+      - key: BINANCE_API_KEY
+        sync: false
+      - key: BINANCE_SECRET_KEY
+        sync: false
+      - key: NEWS_API_KEY
+        sync: false
+      - key: LUNARCRUSH_API_KEY
+        sync: false
+      - key: SANTIMENT_API_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: HTTP_PROXY
+        sync: false
+      - key: HTTPS_PROXY
+        sync: false
+      - key: FEATURE_DEGRADED
+        value: "0"
+      - key: FEATURE_USE_SANTIMENT
+        value: "0"
+      - key: FEATURE_USE_NEWS_SENTIMENT
+        value: "1"
+      - key: FEATURE_USE_SOCIAL_SENTIMENT
+        value: "1"
+      - key: FEATURE_USE_EVENTS
+        value: "1"
 
-  # Daily Report (Cron Job)  
+  # Performance Monitor (daily at 9 AM UTC)
   - type: cron
-    name: neurocoin-report
+    name: neurocoin-monitor
     env: python
     buildCommand: pip install -r requirements.txt
     schedule: "0 9 * * *"
+    startCommand: python monitoring_system.py
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+
+  # Daily Reports (daily at 10 AM UTC)
+  - type: cron
+    name: neurocoin-daily-reports
+    env: python
+    buildCommand: pip install -r requirements.txt
+    schedule: "0 10 * * *"
     startCommand: python daily_report.py
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+
+  # Adaptive Learning (every 3 days at 6 AM UTC)
+  - type: cron
+    name: neurocoin-adaptive-learning
+    env: python
+    buildCommand: pip install -r requirements.txt
+    schedule: "0 6 */3 * *"
+    startCommand: python -m app.adaptive_learning
     envVars:
       - key: TELEGRAM_BOT_TOKEN
         sync: false

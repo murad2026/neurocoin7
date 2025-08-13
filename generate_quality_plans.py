@@ -6,10 +6,15 @@
 import requests
 import time
 import sys
+import os
+
+# Добавляем путь для импорта модулей
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from app.adaptive_learning import get_adaptive_params
 
 # Топ пары с хорошей ликвидностью
 QUALITY_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
-API_BASE = "http://127.0.0.1:10000"
+API_BASE = os.getenv("API_BASE_URL", "https://neurocoin7.onrender.com")
 
 def generate_quality_plan(symbol, balance=3000, risk=1.5):
     """Генерирует и фильтрует качественные торговые планы"""
@@ -24,14 +29,20 @@ def generate_quality_plan(symbol, balance=3000, risk=1.5):
         if data["status"] == "success":
             plan = data["data"]
             
+            # Получаем адаптивные параметры
+            adaptive_params = get_adaptive_params()
+            
             # Фильтры качества
             rr1 = float(plan.get('rr1', 0))
             rr2 = float(plan.get('rr2', 0))
             
-            # Критерии качественного плана
+            # Критерии качественного плана (адаптивные)
+            min_rr1 = adaptive_params.min_rr_threshold
+            min_rr2 = adaptive_params.min_rr_threshold * 1.5
+            
             quality_checks = {
-                "RR1 >= 1.2": rr1 >= 1.2,
-                "RR2 >= 2.0": rr2 >= 2.0,
+                f"RR1 >= {min_rr1:.1f}": rr1 >= min_rr1,
+                f"RR2 >= {min_rr2:.1f}": rr2 >= min_rr2,
                 "Risk reasonable": float(plan.get('risk_amount', 0)) <= balance * 0.03  # не более 3%
             }
             
