@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.neurocoin.api</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/mg2-152/neurocoin7/.venv/bin/python</string>
+        <string>-m</string>
+        <string>app.app</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/mg2-152/neurocoin7</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>FEATURE_DEGRADED</key>
+        <string>1</string>
+        <key>PATH</key>
+        <string>/usr/local/bin:/usr/bin:/bin</string>
+    </dict>
+    <key>KeepAlive</key>
+    <true/>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/Users/mg2-152/neurocoin7/logs/api.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/mg2-152/neurocoin7/logs/api.error.log</string>
+</dict>
+</plist>

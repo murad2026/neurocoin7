@@ -15,7 +15,11 @@ proxies = {
 
 def get_news_sentiment(query, language='en', page_size=10):
     url = f'https://newsapi.org/v2/everything?q={query}&language={language}&pageSize={page_size}&apiKey={NEWS_API_KEY}'
-    response = requests.get(url, proxies=proxies)
+    response = requests.get(
+        url,
+        proxies=proxies if proxies.get('http') else None,
+        timeout=10
+    )
     response.raise_for_status()
     news_data = response.json()
 

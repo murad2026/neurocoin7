@@ -14,10 +14,16 @@ proxies = {
 }
 
 def get_whale_activity(symbol="BTCUSDT"):
-    slug = normalize_symbol_for_onchain(symbol)  # ✅ исправлено
+    # Фича-флаг: по умолчанию отключено
+    if os.getenv("FEATURE_USE_SANTIMENT", "0") != "1":
+        return {"exchange_inflow_24h": 0, "exchange_outflow_24h": 0}
+    slug = normalize_symbol_for_onchain(symbol)
 
-    from_date = "2025-03-28T00:00:00Z"
-    to_date = "2025-03-29T00:00:00Z"
+    from datetime import datetime, timedelta
+    to_dt = datetime.utcnow()
+    from_dt = to_dt - timedelta(days=1)
+    from_date = from_dt.strftime('%Y-%m-%dT%H:%M:%SZ')
+    to_date = to_dt.strftime('%Y-%m-%dT%H:%M:%SZ')
 
     query = f"""
     {{
@@ -51,24 +57,30 @@ def get_whale_activity(symbol="BTCUSDT"):
         "Authorization": f"Apikey {SANTIMENT_API_KEY}"
     }
 
-    response = requests.post(SANTIMENT_URL, json={'query': query}, headers=headers, proxies=proxies)
-    response.raise_for_status()
-
-    data = response.json()
-
-    if 'errors' in data:
-        raise Exception(f"Invalid API response: {data}")
-
-    inflow_data = data['data']['exchangeInflow']['timeseriesData']
-    outflow_data = data['data']['exchangeOutflow']['timeseriesData']
-
-    inflow_value = inflow_data[0]['value'] if inflow_data else None
-    outflow_value = outflow_data[0]['value'] if outflow_data else None
-
-    return {
-        "exchange_inflow_24h": inflow_value,
-        "exchange_outflow_24h": outflow_value,
-    }
+    try:
+        response = requests.post(
+        SANTIMENT_URL,
+        json={'query': query},
+        headers=headers,
+        proxies=proxies if proxies.get('http') else None,
+        timeout=10
+    )
+        response.raise_for_status()
+        data = response.json()
+        if 'errors' in data:
+            # Возвращаем нули, не падаем
+            return {"exchange_inflow_24h": 0, "exchange_outflow_24h": 0}
+        inflow_data = data['data']['exchangeInflow']['timeseriesData']
+        outflow_data = data['data']['exchangeOutflow']['timeseriesData']
+        inflow_value = inflow_data[0]['value'] if inflow_data else 0
+        outflow_value = outflow_data[0]['value'] if outflow_data else 0
+        return {
+            "exchange_inflow_24h": inflow_value,
+            "exchange_outflow_24h": outflow_value,
+        }
+    except Exception:
+        # Любая ошибка — безопасные дефолты
+        return {"exchange_inflow_24h": 0, "exchange_outflow_24h": 0}
 
 # Пример ручного запуска
 if __name__ == "__main__":

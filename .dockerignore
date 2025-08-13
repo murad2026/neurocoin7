@@ -1,0 +1,14 @@
+__pycache__
+*.pyc
+*.pyo
+.git
+.venv
+venv
+.DS_Store
+logs/
+models/
+automation/
+*.log
+users.json
+telegram_queue/*.json
+.env.local

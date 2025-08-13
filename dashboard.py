@@ -10,8 +10,8 @@ def load_history(path):
         data = json.load(f)
     return pd.DataFrame(data)
 
-# === Путь к твоему файлу истории ===
-HISTORY_FILE = "prediction_history.json"
+# === Путь к файлу истории (приведено к общему имени) ===
+HISTORY_FILE = "predictions_history.json"
 
 # Основная загрузка данных
 df = load_history(HISTORY_FILE)

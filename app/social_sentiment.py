@@ -19,7 +19,12 @@ def get_social_sentiment(symbol):
         'Authorization': f'Bearer {LUNARCRUSH_API_KEY}'
     }
 
-    response = requests.get(url, headers=headers, proxies=proxies)
+    response = requests.get(
+        url,
+        headers=headers,
+        proxies=proxies if proxies.get('http') else None,
+        timeout=10
+    )
     response.raise_for_status()
 
     data = response.json()

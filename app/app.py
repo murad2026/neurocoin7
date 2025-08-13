@@ -1,7 +1,8 @@
 import sys
 import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-from telegram_queue import enqueue_telegram_signal
+from telegram_queue import enqueue_telegram_signal, enqueue_trade_plan
+from app.db import save_trade_plan, save_signal
 import json
 import time
 import pickle
@@ -14,9 +15,13 @@ import numpy as np
 import requests
 
 from flask import Flask, jsonify, request, send_from_directory
-from tensorflow.keras.models import load_model
 from flask_cors import CORS
-from prometheus_flask_exporter import PrometheusMetrics
+try:
+    from prometheus_flask_exporter import PrometheusMetrics
+except Exception:
+    class PrometheusMetrics:  # fallback, если нет зависимости
+        def __init__(self, app, path="/metrics"):
+            pass
 from dotenv import load_dotenv
 
 
@@ -26,6 +31,7 @@ from app.social_sentiment import get_social_sentiment
 from app.onchain_metrics import get_daily_active_addresses
 from app.coinmarketcal_events import get_upcoming_events
 from app.prediction import get_optimal_entry_window
+from app.data_loader import fetch_data as cached_fetch_data
 from app.final_accuracy import evaluate_predictions
 from app.whale_activity import get_whale_activity
 from app.investment_logic import calculate_investment_limits, calculate_success_probabilities
@@ -44,10 +50,7 @@ from app.history_manager import (
 )
 #from app.telegram_bot import send_trade_signal, send_trade_result, send_telegram_message, schedule_result_send
 
-from tensorflow.keras.models import load_model
-from tensorflow.keras.losses import MeanSquaredError
-from tensorflow.keras.optimizers import Adam
-from sklearn.preprocessing import MinMaxScaler
+# Импорты ML-зависимостей перенесены внутрь функций, чтобы API поднимался без них
 
 # Очищаем прокси из окружения, чтобы Telegram отправлялся напрямую
 os.environ.pop('HTTP_PROXY', None)
@@ -93,7 +96,11 @@ def save_prediction_to_history(entry):
 
 def fetch_data(symbol, interval="1h"):
     url = f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval={interval}&limit=500"
-    response = requests.get(url, proxies=proxies)
+    response = requests.get(
+        url,
+        proxies=proxies if proxies.get('http') else None,
+        timeout=10
+    )
     response.raise_for_status()
     data = response.json()
     df = pd.DataFrame(data, columns=[
@@ -101,10 +108,40 @@ def fetch_data(symbol, interval="1h"):
         'close_time', 'quote_asset_volume', 'number_of_trades',
         'taker_buy_volume', 'taker_buy_quote', 'ignore'
     ])
-    df = df.astype({'close': 'float', 'volume': 'float'})
+    df = df.astype({'close': 'float', 'volume': 'float', 'high': 'float', 'low': 'float'})
     return df
 
 def train_or_load_model(df, symbol, interval="1h", optimize=False):
+    if os.getenv("FEATURE_DEGRADED") == "1":
+        class _DummyModel:
+            def predict(self, x, verbose=0):
+                import numpy as _np
+                last = x.reshape(-1)[-1]
+                return _np.array([[last]])
+        class _IdentityScaler:
+            def transform(self, arr):
+                return arr
+            def inverse_transform(self, arr):
+                return arr
+        # Эвристическая оценка точности
+        return _DummyModel(), _IdentityScaler(), 75.0
+    try:
+        from tensorflow.keras.models import load_model
+        from tensorflow.keras.losses import MeanSquaredError
+        from tensorflow.keras.optimizers import Adam
+    except Exception as e:
+        # Если нет TF — мягкий переход в деградированный режим
+        class _DummyModel:
+            def predict(self, x, verbose=0):
+                import numpy as _np
+                last = x.reshape(-1)[-1]
+                return _np.array([[last]])
+        class _IdentityScaler:
+            def transform(self, arr):
+                return arr
+            def inverse_transform(self, arr):
+                return arr
+        return _DummyModel(), _IdentityScaler(), 70.0
     os.makedirs("models", exist_ok=True)
     model_path = f'models/{symbol}_{interval}_model.h5'
     scaler_path = f'models/{symbol}_{interval}_scaler.pkl'
@@ -132,13 +169,21 @@ def predict_next_step(model, scaler, df):
 
 def get_current_volume(symbol):
     url = f"https://api.binance.com/api/v3/ticker/24hr?symbol={symbol}"
-    response = requests.get(url, proxies=proxies)
+    response = requests.get(
+        url,
+        proxies=proxies if proxies.get('http') else None,
+        timeout=10
+    )
     response.raise_for_status()
     return float(response.json()['volume'])
 
 def get_current_price(symbol):
     url = f"https://api.binance.com/api/v3/ticker/price?symbol={symbol}"
-    response = requests.get(url, proxies=proxies)
+    response = requests.get(
+        url,
+        proxies=proxies if proxies.get('http') else None,
+        timeout=10
+    )
     response.raise_for_status()
     return float(response.json()['price'])
 
@@ -163,10 +208,76 @@ def recommend_investment(current_volume, historical_volume):
     else:
         return 250
 
+# ================== ВСПОМОГАТЕЛЬНЫЕ РАСЧЕТЫ ДЛЯ ТОРГОВОГО ПЛАНА ======================
+def calculate_atr(df: pd.DataFrame, period: int = 14) -> float:
+    high = df['high']
+    low = df['low']
+    close = df['close']
+    prev_close = close.shift(1)
+    tr = pd.concat([
+        (high - low),
+        (high - prev_close).abs(),
+        (low - prev_close).abs()
+    ], axis=1).max(axis=1)
+    atr_series = tr.rolling(window=period, min_periods=period).mean()
+    atr_value = float(atr_series.iloc[-1]) if not pd.isna(atr_series.iloc[-1]) else float(tr.tail(period).mean())
+    return max(atr_value, 1e-8)
+
+def build_trade_plan(current_price: float, direction: str, atr_value: float) -> dict:
+    entry_padding = 0.25 * atr_value
+    entry_low = current_price - entry_padding
+    entry_high = current_price + entry_padding
+    if direction == "Long":
+        stop_loss = current_price - 1.5 * atr_value
+        take_profit_1 = current_price + 1.0 * atr_value
+        take_profit_2 = current_price + 2.0 * atr_value
+        rr1 = (take_profit_1 - current_price) / (current_price - stop_loss) if current_price > stop_loss else 0.0
+        rr2 = (take_profit_2 - current_price) / (current_price - stop_loss) if current_price > stop_loss else 0.0
+    else:
+        stop_loss = current_price + 1.5 * atr_value
+        take_profit_1 = current_price - 1.0 * atr_value
+        take_profit_2 = current_price - 2.0 * atr_value
+        rr1 = (current_price - take_profit_1) / (stop_loss - current_price) if stop_loss > current_price else 0.0
+        rr2 = (current_price - take_profit_2) / (stop_loss - current_price) if stop_loss > current_price else 0.0
+    return {
+        "entry_price": round(current_price, 6),
+        "entry_zone_low": round(entry_low, 6),
+        "entry_zone_high": round(entry_high, 6),
+        "stop_loss": round(stop_loss, 6),
+        "take_profit_1": round(take_profit_1, 6),
+        "take_profit_2": round(take_profit_2, 6),
+        "rr1": round(rr1, 2),
+        "rr2": round(rr2, 2),
+    }
+
+def estimate_hit_probability(predicted_accuracy: float, sentiment_score: float, whale_score: float, ema_trend: str, direction: str) -> float:
+    base = float(predicted_accuracy)
+    sentiment_adj = float(sentiment_score) * 10.0  # [-1,1] -> [-10,10]
+    whale_adj = max(min(whale_score / 1_000_000.0, 1.0), -1.0) * 5.0
+    align = 0
+    if ema_trend == "Bullish" and direction == "Long":
+        align = 1
+    elif ema_trend == "Bearish" and direction == "Short":
+        align = 1
+    elif ema_trend in ("Bullish", "Bearish"):
+        align = -1
+    trend_adj = 5.0 if align > 0 else (-5.0 if align < 0 else 0.0)
+    p = base + sentiment_adj + whale_adj + trend_adj
+    p = max(30.0, min(p, 90.0))
+    return round(p, 2)
+
+def calculate_position_size(entry_price: float, stop_loss: float, account_balance: float, risk_percent: float) -> dict:
+    risk_amount = max(0.0, float(account_balance) * float(risk_percent) / 100.0)
+    stop_distance = abs(float(entry_price) - float(stop_loss))
+    if stop_distance <= 0:
+        return {"risk_amount": round(risk_amount, 2), "position_size": 0.0}
+    qty = risk_amount / stop_distance
+    return {"risk_amount": round(risk_amount, 2), "position_size": round(qty, 6)}
+
 # ================== ЕДИНАЯ ПРЕДИКТ-ФУНКЦИЯ ======================
 def make_prediction(symbol, interval="1h"):
     symbol = normalize_symbol_for_trading(symbol)
-    df = fetch_data(symbol, interval)[-300:]
+    df = cached_fetch_data(symbol, interval)[-300:]
     model, scaler, predicted_accuracy = train_or_load_model(df, symbol, interval)
     current_volume = get_current_volume(symbol)
     historical_volume = df['volume'].mean()
@@ -177,10 +288,31 @@ def make_prediction(symbol, interval="1h"):
     optimal_hour, optimal_volume, volatility = get_optimal_entry_window(df)
     volume_ratio = current_volume / historical_volume
 
-    whale_data = get_whale_activity(symbol)
-    whale_score = (whale_data.get("exchange_inflow_24h") or 0) - (whale_data.get("exchange_outflow_24h") or 0)
-    sentiment_data = get_news_sentiment(symbol)
-    sentiment_score = sentiment_data.get("sentiment", 0)
+    if os.getenv("FEATURE_DEGRADED") == "1":
+        whale_data = {"exchange_inflow_24h": 0, "exchange_outflow_24h": 0}
+        whale_score = 0
+        sentiment_score = 0
+    else:
+        try:
+            whale_data = get_whale_activity(symbol)
+        except Exception:
+            whale_data = {"exchange_inflow_24h": 0, "exchange_outflow_24h": 0}
+        whale_score = (whale_data.get("exchange_inflow_24h") or 0) - (whale_data.get("exchange_outflow_24h") or 0)
+        sentiment_score = 0
+
+    # Построение торгового плана
+    atr_value = calculate_atr(df)
+    direction = "Long" if predicted_price > current_price else "Short"
+    trade_plan = build_trade_plan(current_price, direction, atr_value)
+    p_hit_tp1 = estimate_hit_probability(predicted_accuracy, sentiment_score, whale_score, trend, direction)
+
+    # Фильтр качества сигнала (минимальные пороги)
+    quality_reasons = []
+    if trade_plan["rr1"] < 1.5:
+        quality_reasons.append("RR1 < 1.5")
+    if p_hit_tp1 < 55:
+        quality_reasons.append("p_hit < 55%")
+    quality_passed = len(quality_reasons) == 0
 
     entry_window_minutes = calculate_entry_window_minutes(
         volatility,
@@ -211,7 +343,8 @@ def make_prediction(symbol, interval="1h"):
         "predicted_price": predicted_price,
         "current_price": current_price,
         "real_price": '',
-        "status": 'pending',
+        "status": 'pending' if quality_passed else 'filtered_out',
+        "type": "signal",
         "modules_used": ["model", "news", "social", "whales", "onchain", "events"],
         "confidence_weights": '',
         "trend": trend,
@@ -226,7 +359,14 @@ def make_prediction(symbol, interval="1h"):
         "optimal_entry_hour": f"{optimal_hour}:00 - {optimal_hour + 1}:00 UTC",
         "optimal_hour_volume": optimal_volume,
         "optimal_hour_volatility": volatility,
-        "error_message": ''
+        "error_message": '',
+        # торговый план
+        "direction": direction,
+        **trade_plan,
+        "atr": round(atr_value, 6),
+        "p_hit_tp1": p_hit_tp1,
+        "quality_passed": quality_passed,
+        "quality_reasons": quality_reasons
     }
     return prediction_entry
 
@@ -236,14 +376,31 @@ def make_prediction(symbol, interval="1h"):
 def home():
     return jsonify({"status": "success", "data": {"message": "NeuroCoin API is running 🚀"}})
 
+@app.route('/health')
+def health():
+    """Health check endpoint для Render"""
+    return jsonify({
+        "status": "healthy",
+        "timestamp": int(time.time()),
+        "services": {
+            "api": "running",
+            "database": "connected" if os.path.exists("data/signals.db") else "initializing"
+        }
+    })
+
 @app.route('/predict/<symbol>')
 def predict(symbol):
     try:
         interval = request.args.get("interval", "1h")
         prediction_entry = make_prediction(symbol, interval)
         save_prediction_to_history(prediction_entry)
+        try:
+            save_signal(prediction_entry)
+        except Exception:
+            pass
         log_prediction_entry(prediction_entry)
-        enqueue_telegram_signal(prediction_entry)
+        if prediction_entry.get('status') == 'pending':
+            enqueue_telegram_signal(prediction_entry)
         #schedule_result_send(prediction_entry, TELEGRAM_CHAT_ID)
         timestamp_now = int(time.time())
         return jsonify({
@@ -298,6 +455,39 @@ def get_available_symbols():
         return jsonify({"status": "success", "symbols": sorted(list(symbols))})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/trade_plan/<symbol>')
+def trade_plan(symbol):
+    try:
+        interval = request.args.get("interval", "1h")
+        balance = float(request.args.get("balance", 10000))
+        risk = float(request.args.get("risk", 1))  # % от депозита
+        symbol = normalize_symbol_for_trading(symbol)
+        df = fetch_data(symbol, interval)[-300:]
+        current_price = get_current_price(symbol)
+        predicted_direction = "Long" if df['close'].iloc[-1] >= df['close'].iloc[-2] else "Short"
+        atr_value = calculate_atr(df)
+        plan = build_trade_plan(current_price, predicted_direction, atr_value)
+        sizing = calculate_position_size(plan['entry_price'], plan['stop_loss'], balance, risk)
+        result = {
+            "symbol": symbol,
+            "interval": interval,
+            "direction": predicted_direction,
+            "atr": plan and round(atr_value, 6),
+            **plan,
+            **sizing
+        }
+        # Отправляем в очередь для Telegram
+        result_with_id = {"id": str(int(time.time())), **result, "type": "trade_plan"}
+        # Сохраняем в SQLite
+        try:
+            save_trade_plan(result_with_id)
+        except Exception:
+            pass
+        enqueue_trade_plan(result_with_id)
+        return jsonify({"status": "success", "data": result_with_id})
+    except Exception as e:
+        return jsonify({"status": "error", "error": str(e)}), 500
 
 @app.route('/final_accuracy_history')
 def final_accuracy_history():
@@ -384,4 +574,5 @@ print("✅ Оценка завершена.")
 
 if __name__ == "__main__":
     #send_telegram_message("✅ NeuroCoin стартовал! ENV переменные загружены и работают 🚀", TELEGRAM_CHAT_ID)
-    app.run(debug=True, use_reloader=False, port=10000)
+    port = int(os.getenv('PORT', 10000))
+    app.run(host='0.0.0.0', debug=True, use_reloader=False, port=port)

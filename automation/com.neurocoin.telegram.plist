@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.neurocoin.telegram</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/mg2-152/neurocoin7/.venv/bin/python</string>
+        <string>/Users/mg2-152/neurocoin7/telegram_queue_worker.py</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/mg2-152/neurocoin7</string>
+    <key>StartInterval</key>
+    <integer>30</integer>
+    <key>StandardOutPath</key>
+    <string>/Users/mg2-152/neurocoin7/logs/telegram.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/mg2-152/neurocoin7/logs/telegram.error.log</string>
+</dict>
+</plist>

@@ -8275,5 +8275,54 @@
       "0-70": 0
     },
     "final_accuracy": 0
+  },
+  {
+    "id": "1755108031",
+    "timestamp_start": 1755108031,
+    "entry_window_minutes": 58,
+    "symbol": "BTCUSDT",
+    "interval": "1h",
+    "predicted_price": 121824.11,
+    "current_price": 121824.11,
+    "real_price": "",
+    "status": "filtered_out",
+    "type": "signal",
+    "modules_used": [
+      "model",
+      "news",
+      "social",
+      "whales",
+      "onchain",
+      "events"
+    ],
+    "confidence_weights": "",
+    "trend": "Bullish",
+    "investment": 1000,
+    "min_amount": 400.0,
+    "max_amount": 8000.0,
+    "min_success_probability": 74.6,
+    "max_success_probability": 65.4,
+    "safe_trade_window": 16.489958774999998,
+    "entry_period": "1h",
+    "short_term_prediction": "Bearish",
+    "optimal_entry_hour": "21:00 - 22:00 UTC",
+    "optimal_hour_volume": 377.55027,
+    "optimal_hour_volatility": 2169.0940321151675,
+    "error_message": "",
+    "direction": "Short",
+    "entry_price": 121824.11,
+    "entry_zone_low": 121654.124643,
+    "entry_zone_high": 121994.095357,
+    "stop_loss": 122844.022143,
+    "take_profit_1": 121144.168571,
+    "take_profit_2": 120464.227143,
+    "rr1": 0.67,
+    "rr2": 1.33,
+    "atr": 679.941429,
+    "p_hit_tp1": 70.0,
+    "quality_passed": false,
+    "quality_reasons": [
+      "RR1 < 1.5"
+    ]
   }
 ]

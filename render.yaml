@@ -1,0 +1,68 @@
+services:
+  # Основной API сервер
+  - type: web
+    name: neurocoin-api
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m app.app
+    envVars:
+      - key: FEATURE_DEGRADED
+        value: "1"
+      - key: PORT
+        value: "10000"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: HTTP_PROXY
+        sync: false
+      - key: HTTPS_PROXY
+        sync: false
+
+  # Telegram Worker (Background Service)
+  - type: worker
+    name: neurocoin-telegram
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: |
+      while true; do
+        python telegram_queue_worker.py
+        sleep 30
+      done
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+
+  # Outcomes Evaluator (Background Service)
+  - type: worker
+    name: neurocoin-outcomes
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: |
+      while true; do
+        python evaluate_outcomes.py
+        sleep 300
+      done
+
+  # Quality Plans Generator (Cron Job)
+  - type: cron
+    name: neurocoin-quality
+    env: python
+    buildCommand: pip install -r requirements.txt
+    schedule: "0 8,14,20 * * *"
+    startCommand: python generate_quality_plans.py
+
+  # Daily Report (Cron Job)  
+  - type: cron
+    name: neurocoin-report
+    env: python
+    buildCommand: pip install -r requirements.txt
+    schedule: "0 9 * * *"
+    startCommand: python daily_report.py
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
