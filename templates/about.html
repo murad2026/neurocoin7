@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}О проекте - NeuroCoin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Заголовок -->
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h1 class="display-4 fw-bold gradient-text">
+                🧠 О проекте NeuroCoin
+            </h1>
+            <p class="lead text-muted">Искусственный интеллект для криптотрейдинга</p>
+        </div>
+    </div>
+
+    <!-- Основная информация -->
+    <div class="row mb-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="card card-custom">
+                <div class="card-body p-5">
+                    <h2 class="h3 mb-4">🎯 Что такое NeuroCoin?</h2>
+                    <p class="lead">
+                        NeuroCoin — это <strong>AI-powered платформа</strong> для генерации умных торговых планов на криптовалютном рынке.
+                    </p>
+                    <p>
+                        Мы используем машинное обучение, технический анализ и анализ настроений для создания 
+                        высокоточных торговых сигналов с четкими уровнями входа, стоп-лосса и тейк-профита.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Особенности -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="text-center mb-4">✨ Что делает нас особенными</h2>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card card-custom h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">🤖</div>
+                    <h5>Искусственный интеллект</h5>
+                    <p class="text-muted">
+                        Нейросети анализируют рынок 24/7 и выявляют скрытые паттерны, недоступные человеку
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card card-custom h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">📊</div>
+                    <h5>Комплексный анализ</h5>
+                    <p class="text-muted">
+                        Технические индикаторы + анализ новостей + социальные настроения + on-chain метрики
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card card-custom h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">🎯</div>
+                    <h5>Готовые планы</h5>
+                    <p class="text-muted">
+                        Не просто сигналы, а полные торговые планы с расчетом рисков и целевой прибыли
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Развитие проекта -->
+    <div class="row mb-5">
+        <div class="col-lg-10 mx-auto">
+            <div class="card card-custom border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <h3 class="mb-0">
+                        <i class="fas fa-rocket"></i> 🚀 Проект активно развивается!
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>📈 Что уже работает:</h5>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">✅ AI-генерация торговых планов</li>
+                                <li class="mb-2">✅ Telegram-уведомления</li>
+                                <li class="mb-2">✅ Веб-дашборд с аналитикой</li>
+                                <li class="mb-2">✅ Система подписок</li>
+                                <li class="mb-2">✅ Мобильная версия</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>🔮 Что планируем:</h5>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">🔄 Автоматическое исполнение сделок</li>
+                                <li class="mb-2">📱 Мобильное приложение</li>
+                                <li class="mb-2">🎨 Расширенная аналитика</li>
+                                <li class="mb-2">🤝 API для интеграций</li>
+                                <li class="mb-2">🌍 Поддержка больше бирж</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <p class="mb-2">
+                            <strong>💡 Ваше мнение важно!</strong> Мы постоянно улучшаем платформу на основе обратной связи пользователей.
+                        </p>
+                        <div class="text-center">
+                            <a href="{{ url_for('feedback') }}" class="btn btn-warning btn-lg">
+                                💬 Оставить фидбэк
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h2 class="mb-4">📊 Статистика проекта</h2>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stats-card text-center">
+                <h3 class="mb-1">1,000+</h3>
+                <small>Сгенерированных планов</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stats-card text-center">
+                <h3 class="mb-1">24/7</h3>
+                <small>Мониторинг рынка</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stats-card text-center">
+                <h3 class="mb-1">5+</h3>
+                <small>Торговых пар</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stats-card text-center">
+                <h3 class="mb-1">∞</h3>
+                <small>Возможности роста</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Команда -->
+    <div class="row mb-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="card card-custom">
+                <div class="card-body p-5 text-center">
+                    <h3 class="mb-4">👨‍💻 О команде</h3>
+                    <p class="lead">
+                        NeuroCoin создается командой опытных разработчиков и трейдеров, 
+                        которые понимают потребности криптовалютного рынка.
+                    </p>
+                    <p>
+                        Наша миссия — сделать криптотрейдинг доступным и прибыльным для каждого, 
+                        используя силу искусственного интеллекта.
+                    </p>
+                    <div class="mt-4">
+                        <a href="{{ url_for('feedback') }}" class="btn btn-primary btn-lg me-3">
+                            💬 Связаться с нами
+                        </a>
+                        <a href="{{ url_for('register') }}" class="btn btn-outline-primary btn-lg">
+                            🚀 Попробовать бесплатно
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.gradient-text {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.feature-icon {
+    font-size: 3rem;
+    line-height: 1;
+}
+
+.border-warning {
+    border-width: 3px !important;
+}
+</style>
+{% endblock %}

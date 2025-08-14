@@ -192,6 +192,65 @@
             color: white;
         }
         
+        /* === БЛЮР ДЛЯ ГОСТЕЙ === */
+        .blurred-plan {
+            position: relative;
+        }
+        
+        .blurred-plan .trading-levels,
+        .blurred-plan .risk-reward {
+            filter: blur(8px);
+            pointer-events: none;
+        }
+        
+        .blur-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 20px;
+            z-index: 10;
+        }
+        
+        .blur-content {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .blur-content h5 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .blur-content p {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        
+        .blur-content .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 20px;
+            padding: 8px 20px;
+            font-weight: 600;
+            color: white;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        
+        .blur-content .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+
         /* === МОБИЛЬНАЯ АДАПТАЦИЯ === */
         @media (max-width: 768px) {
             .plan-card {
@@ -229,6 +288,18 @@
                 padding: 6px 12px;
                 font-size: 11px;
             }
+            
+            .blur-content {
+                padding: 15px;
+            }
+            
+            .blur-content h5 {
+                font-size: 16px;
+            }
+            
+            .blur-content p {
+                font-size: 12px;
+            }
         }
         .stats-card {
             background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
@@ -253,12 +324,30 @@
             
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
+                    <!-- Общие ссылки для всех -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('index') }}">
+                            <i class="fas fa-home"></i> Главная
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('dashboard') }}">
+                            <i class="fas fa-chart-line"></i> Планы
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('about') }}">
+                            <i class="fas fa-info-circle"></i> О проекте
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('feedback') }}">
+                            <i class="fas fa-comments"></i> Фидбэк
+                        </a>
+                    </li>
+                    
                     {% if current_user %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('dashboard') }}">
-                                <i class="fas fa-tachometer-alt"></i> Дашборд
-                            </a>
-                        </li>
+                        <!-- Для авторизованных -->
                         <li class="nav-item">
                             <a class="nav-link" href="{{ url_for('subscription') }}">
                                 <i class="fas fa-crown"></i> Подписка

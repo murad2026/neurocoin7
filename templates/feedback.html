@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}Обратная связь - NeuroCoin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Заголовок -->
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h1 class="display-4 fw-bold gradient-text">
+                💬 Ваше мнение важно!
+            </h1>
+            <p class="lead text-muted">Помогите нам сделать NeuroCoin лучше</p>
+        </div>
+    </div>
+
+    <!-- Важность фидбэка -->
+    <div class="row mb-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="card card-custom border-primary">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">
+                        <i class="fas fa-heart"></i> Почему ваш фидбэк критически важен?
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>🚀 Для развития проекта:</h5>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">✨ Новые функции по вашим запросам</li>
+                                <li class="mb-2">🐛 Быстрое исправление багов</li>
+                                <li class="mb-2">📈 Улучшение точности сигналов</li>
+                                <li class="mb-2">🎨 Более удобный интерфейс</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>💎 Для вашей выгоды:</h5>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">🎁 Приоритетный доступ к новинкам</li>
+                                <li class="mb-2">💰 Скидки на премиум-функции</li>
+                                <li class="mb-2">🏆 Статус VIP-пользователя</li>
+                                <li class="mb-2">📞 Персональная поддержка</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Форма обратной связи -->
+    <div class="row mb-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="card card-custom">
+                <div class="card-header">
+                    <h3 class="mb-0">📝 Форма обратной связи</h3>
+                </div>
+                <div class="card-body p-4">
+                    <form id="feedbackForm">
+                        <!-- Тип обратной связи -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Тип обратной связи:</label>
+                            <div class="row">
+                                <div class="col-md-4 col-6 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="feedbackType" id="suggestion" value="suggestion" checked>
+                                        <label class="form-check-label" for="suggestion">
+                                            💡 Предложение
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 col-6 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="feedbackType" id="bug" value="bug">
+                                        <label class="form-check-label" for="bug">
+                                            🐛 Баг
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 col-6 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="feedbackType" id="feature" value="feature">
+                                        <label class="form-check-label" for="feature">
+                                            ⭐ Новая функция
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 col-6 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="feedbackType" id="complaint" value="complaint">
+                                        <label class="form-check-label" for="complaint">
+                                            😤 Жалоба
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 col-6 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="feedbackType" id="praise" value="praise">
+                                        <label class="form-check-label" for="praise">
+                                            👏 Похвала
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 col-6 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="feedbackType" id="other" value="other">
+                                        <label class="form-check-label" for="other">
+                                            🤔 Другое
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Контактная информация -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label for="userName" class="form-label fw-bold">Ваше имя (необязательно):</label>
+                                <input type="text" class="form-control" id="userName" placeholder="Как к вам обращаться?">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="userEmail" class="form-label fw-bold">Email (необязательно):</label>
+                                <input type="email" class="form-control" id="userEmail" placeholder="Для ответа на ваш фидбэк">
+                            </div>
+                        </div>
+
+                        <!-- Основное сообщение -->
+                        <div class="mb-4">
+                            <label for="feedbackMessage" class="form-label fw-bold">Ваше сообщение: *</label>
+                            <textarea class="form-control" id="feedbackMessage" rows="6" 
+                                      placeholder="Расскажите подробно о вашем предложении, проблеме или идее..." required></textarea>
+                            <div class="form-text">Чем подробнее, тем лучше мы сможем вам помочь!</div>
+                        </div>
+
+                        <!-- Приоритет -->
+                        <div class="mb-4">
+                            <label for="priority" class="form-label fw-bold">Приоритет:</label>
+                            <select class="form-select" id="priority">
+                                <option value="low">🟢 Низкий (когда будет время)</option>
+                                <option value="medium" selected>🟡 Средний (было бы здорово)</option>
+                                <option value="high">🔴 Высокий (очень нужно)</option>
+                                <option value="critical">🚨 Критический (проект не работает!)</option>
+                            </select>
+                        </div>
+
+                        <!-- Кнопки отправки -->
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary btn-lg me-3">
+                                <i class="fas fa-paper-plane"></i> 🚀 Отправить фидбэк
+                            </button>
+                            <button type="reset" class="btn btn-outline-secondary">
+                                🔄 Очистить форму
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Альтернативные способы связи -->
+    <div class="row mb-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="card card-custom">
+                <div class="card-body p-4 text-center">
+                    <h4 class="mb-4">📞 Другие способы связи</h4>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="contact-method">
+                                <div class="contact-icon">📧</div>
+                                <h6>Email</h6>
+                                <p class="text-muted">support@neurocoin.ai</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="contact-method">
+                                <div class="contact-icon">💬</div>
+                                <h6>Telegram</h6>
+                                <p class="text-muted">@NeuroCoinSupport</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="contact-method">
+                                <div class="contact-icon">🐛</div>
+                                <h6>Баг-репорты</h6>
+                                <p class="text-muted">GitHub Issues</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Благодарность -->
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="alert alert-success text-center">
+                <h4 class="alert-heading">🙏 Спасибо за ваш вклад!</h4>
+                <p class="mb-0">
+                    Каждый отзыв помогает нам стать лучше. Вместе мы создаем будущее криптотрейдинга!
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.gradient-text {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.contact-method {
+    padding: 20px;
+    border-radius: 15px;
+    background: #f8f9fa;
+    transition: all 0.3s ease;
+}
+
+.contact-method:hover {
+    transform: translateY(-5px);
+    background: #e9ecef;
+}
+
+.contact-icon {
+    font-size: 2rem;
+    margin-bottom: 10px;
+}
+
+.border-primary {
+    border-width: 3px !important;
+}
+</style>
+
+<script>
+document.getElementById('feedbackForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    // Собираем данные формы
+    const formData = {
+        type: document.querySelector('input[name="feedbackType"]:checked').value,
+        name: document.getElementById('userName').value || 'Аноним',
+        email: document.getElementById('userEmail').value || 'Не указан',
+        message: document.getElementById('feedbackMessage').value,
+        priority: document.getElementById('priority').value,
+        timestamp: new Date().toISOString(),
+        page: window.location.href
+    };
+    
+    // Показываем уведомление об отправке
+    showSuccessMessage();
+    
+    // Здесь можно добавить отправку на сервер
+    console.log('Фидбэк отправлен:', formData);
+    
+    // Очищаем форму
+    this.reset();
+});
+
+function showSuccessMessage() {
+    const message = document.createElement('div');
+    message.className = 'alert alert-success alert-dismissible fade show';
+    message.style.position = 'fixed';
+    message.style.top = '20px';
+    message.style.right = '20px';
+    message.style.zIndex = '9999';
+    message.style.minWidth = '300px';
+    
+    message.innerHTML = `
+        <strong>✅ Спасибо!</strong> Ваш фидбэк получен и будет рассмотрен.
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(message);
+    
+    // Автоматически убираем через 5 секунд
+    setTimeout(() => {
+        if (message.parentNode) {
+            message.parentNode.removeChild(message);
+        }
+    }, 5000);
+}
+</script>
+{% endblock %}

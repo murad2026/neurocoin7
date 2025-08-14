@@ -118,7 +118,7 @@
                             {% for plan in recent_plans %}
                                 <div class="col-lg-6 col-12 mb-4">
                                     <!-- Красивая карточка плана -->
-                                    <div class="plan-card {{ 'long' if plan.direction == 'Long' else 'short' }}">
+                                    <div class="plan-card {{ 'long' if plan.direction == 'Long' else 'short' }} {% if plan.get('is_blurred') %}blurred-plan{% endif %}">
                                         <!-- Заголовок с символом и направлением -->
                                         <div class="plan-header">
                                             <div class="d-flex justify-content-between align-items-center">
@@ -196,9 +196,21 @@
                                         
                                         <!-- Действия -->
                                         <div class="plan-actions">
-                                            <button class="btn btn-action btn-copy" onclick="copyPlan('{{ plan.symbol }}', '{{ plan.direction }}', {{ plan.entry_price }}, {{ plan.stop_loss }}, {{ plan.take_profit_1 }})">
-                                                📋 Скопировать план
-                                            </button>
+                                            {% if plan.get('is_blurred') %}
+                                                <div class="blur-overlay">
+                                                    <div class="blur-content">
+                                                        <h5>🔐 Свежий план</h5>
+                                                        <p>Зарегистрируйтесь для просмотра актуальных планов</p>
+                                                        <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">
+                                                            ✨ Регистрация
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            {% else %}
+                                                <button class="btn btn-action btn-copy" onclick="copyPlan('{{ plan.symbol }}', '{{ plan.direction }}', {{ plan.entry_price }}, {{ plan.stop_loss }}, {{ plan.take_profit_1 }})">
+                                                    📋 Скопировать план
+                                                </button>
+                                            {% endif %}
                                         </div>
                                     </div>
                                 </div>

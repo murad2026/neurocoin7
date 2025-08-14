@@ -44,11 +44,24 @@ def inject_user():
 # Маршруты
 @app.route('/')
 def index():
-    """Главная страница"""
+    """Главная страница - доступна всем"""
     user = get_current_user()
-    if user:
-        return redirect(url_for('dashboard'))
-    return render_template('index.html')
+    
+    # Получаем демо-планы для показа (старые планы)
+    try:
+        response = requests.get(f"{API_BASE_URL}/api/recent_plans", timeout=10)
+        if response.status_code == 200:
+            all_plans = response.json().get('plans', [])
+            # Показываем только старые планы (больше 24 часов)
+            from datetime import datetime
+            day_ago = int((datetime.now() - timedelta(hours=24)).timestamp())
+            demo_plans = [plan for plan in all_plans if plan.get('created_at', 0) < day_ago][:3]
+        else:
+            demo_plans = []
+    except:
+        demo_plans = []
+    
+    return render_template('index.html', demo_plans=demo_plans, user=user)
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -110,10 +123,15 @@ def logout():
     return redirect(url_for('index'))
 
 @app.route('/dashboard')
-@login_required
 def dashboard():
-    """Личный кабинет пользователя"""
+    """Дашборд - доступен всем, но с ограничениями для гостей"""
     user = get_current_user()
+    
+    if not user:
+        # Гостевой режим - показываем заблюренные планы
+        return guest_dashboard()
+    
+    # Авторизованный пользователь
     subscription = user_db.get_user_subscription(user.id)
     stats = user_db.get_user_stats(user.id)
     
@@ -132,7 +150,48 @@ def dashboard():
                          subscription=subscription,
                          stats=stats,
                          recent_plans=recent_plans[:5],  # Показываем последние 5
-                         can_receive=can_receive)
+                         can_receive=can_receive,
+                         is_guest=False)
+
+def guest_dashboard():
+    """Гостевой дашборд с заблюренными свежими планами"""
+    try:
+        response = requests.get(f"{API_BASE_URL}/api/recent_plans", timeout=10)
+        if response.status_code == 200:
+            all_plans = response.json().get('plans', [])
+            
+            # Разделяем на свежие (заблюрить) и старые (показать)
+            from datetime import datetime
+            day_ago = int((datetime.now() - timedelta(hours=24)).timestamp())
+            
+            fresh_plans = [plan for plan in all_plans if plan.get('created_at', 0) >= day_ago][:3]
+            old_plans = [plan for plan in all_plans if plan.get('created_at', 0) < day_ago][:3]
+            
+            # Помечаем свежие планы как заблюренные
+            for plan in fresh_plans:
+                plan['is_blurred'] = True
+            
+            recent_plans = fresh_plans + old_plans
+        else:
+            recent_plans = []
+    except:
+        recent_plans = []
+    
+    # Фейковая статистика для мотивации
+    fake_stats = {
+        'total_plans': 0,
+        'plans_last_7_days': 0,
+        'plans_per_day': 3,
+        'subscription_days': '∞'
+    }
+    
+    return render_template('dashboard.html',
+                         user=None,
+                         subscription=None,
+                         stats=fake_stats,
+                         recent_plans=recent_plans,
+                         can_receive=False,
+                         is_guest=True)
 
 @app.route('/subscription')
 @login_required
@@ -286,6 +345,16 @@ def health():
         'timestamp': datetime.now().isoformat(),
         'version': '1.0.0-mvp'
     })
+
+@app.route('/about')
+def about():
+    """Страница о проекте"""
+    return render_template('about.html')
+
+@app.route('/feedback')
+def feedback():
+    """Страница обратной связи"""
+    return render_template('feedback.html')
 
 # Обработчики ошибок
 @app.errorhandler(404)
