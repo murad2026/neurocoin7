@@ -187,9 +187,14 @@
                     <i class="fab fa-telegram fa-3x text-info mb-3"></i>
                     <h5>Telegram Bot</h5>
                     <p class="text-muted">Получайте планы в мессенджере</p>
-                    <a href="https://t.me/NeuroCoinNotifierBot_bot" target="_blank" class="btn btn-info btn-custom">
-                        Подключить
-                    </a>
+                    <div class="d-grid gap-2">
+                        <a href="https://t.me/NeuroCoinNotifierBot_bot" target="_blank" class="btn btn-info btn-custom" onclick="openTelegram(event)">
+                            🔗 Открыть в Telegram
+                        </a>
+                        <small class="text-muted">
+                            Или найдите: <code>@NeuroCoinNotifierBot_bot</code>
+                        </small>
+                    </div>
                 </div>
             </div>
         </div>
@@ -287,6 +292,26 @@ function displayPlan(plan) {
     
     container.classList.remove('d-none');
     container.scrollIntoView({ behavior: 'smooth' });
+}
+
+function openTelegram(event) {
+    event.preventDefault();
+    
+    const botUsername = 'NeuroCoinNotifierBot_bot';
+    const webUrl = 'https://t.me/' + botUsername;
+    const deepLink = 'tg://resolve?domain=' + botUsername;
+    
+    // Пробуем открыть в приложении Telegram
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    iframe.src = deepLink;
+    document.body.appendChild(iframe);
+    
+    // Если не сработало, открываем веб-версию через 1 секунду
+    setTimeout(() => {
+        window.open(webUrl, '_blank');
+        document.body.removeChild(iframe);
+    }, 1000);
 }
 </script>
 {% endblock %}
