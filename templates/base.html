@@ -208,6 +208,45 @@
             color: white;
         }
         
+        /* === МОБИЛЬНАЯ ОПТИМИЗАЦИЯ === */
+        @media (max-width: 768px) {
+            .modal-lg {
+                max-width: 95% !important;
+                margin: 10px auto !important;
+            }
+            
+            .modal-dialog {
+                margin: 10px !important;
+            }
+            
+            .btn-copilot, .btn-action {
+                padding: 8px 12px !important;
+                font-size: 14px !important;
+            }
+            
+            #copilot-chat-messages {
+                max-height: 200px !important;
+            }
+            
+            .modal-body {
+                padding: 15px !important;
+            }
+            
+            .card-body {
+                padding: 12px !important;
+            }
+        }
+        
+        /* === ЗАЩИТА ОТ ОШИБОК === */
+        .copilot-error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
         /* === БЛЮР ДЛЯ ГОСТЕЙ === */
         .blurred-plan {
             position: relative;

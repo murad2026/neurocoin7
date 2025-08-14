@@ -484,19 +484,41 @@ function showCopyNotification() {
 // === COPILOT FUNCTIONS ===
 let currentPlan = null;
 
+// Проверка мобильного устройства
+function isMobileDevice() {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
+}
+
 function openCopilot(plan) {
-    console.log('🤖 Opening Copilot with plan:', plan);
-    currentPlan = plan;
-    
-    // Показываем информацию о плане
-    displayPlanInfo(plan);
-    
-    // Автоматически анализируем план
-    analyzePlanWithCopilot();
-    
-    // Открываем модальное окно
-    const modal = new bootstrap.Modal(document.getElementById('copilotModal'));
-    modal.show();
+    try {
+        console.log('🤖 Opening Copilot with plan:', plan);
+        
+        // Проверяем поддержку необходимых функций
+        if (!window.bootstrap || !document.getElementById('copilotModal')) {
+            alert('⚠️ Copilot недоступен на этом устройстве. Попробуйте обновить браузер.');
+            return;
+        }
+        
+        currentPlan = plan;
+        
+        // Показываем информацию о плане
+        displayPlanInfo(plan);
+        
+        // Для мобильных устройств упрощаем интерфейс
+        if (isMobileDevice()) {
+            console.log('📱 Mobile device detected - simplified mode');
+        }
+        
+        // Автоматически анализируем план
+        analyzePlanWithCopilot();
+        
+        // Открываем модальное окно
+        const modal = new bootstrap.Modal(document.getElementById('copilotModal'));
+        modal.show();
+    } catch (error) {
+        console.error('❌ Copilot error:', error);
+        alert('Извините, возникла ошибка с Copilot. Попробуйте обновить страницу.');
+    }
 }
 
 function displayPlanInfo(plan) {
@@ -536,6 +558,11 @@ async function analyzePlanWithCopilot() {
     analysisDiv.style.display = 'block';
     
     try {
+        // Проверяем поддержку fetch API (для старых браузеров)
+        if (!window.fetch) {
+            throw new Error('Fetch API not supported');
+        }
+        
         const response = await fetch('/api/copilot/analyze', {
             method: 'POST',
             headers: {
@@ -549,10 +576,11 @@ async function analyzePlanWithCopilot() {
         if (data.status === 'success') {
             displayCopilotAnalysis(data.analysis);
         } else {
-            contentDiv.innerHTML = '<div class="alert alert-danger">❌ Ошибка анализа: ' + data.error + '</div>';
+            contentDiv.innerHTML = '<div class="alert alert-danger">❌ Ошибка анализа: ' + (data.error || 'Неизвестная ошибка') + '</div>';
         }
     } catch (error) {
-        contentDiv.innerHTML = '<div class="alert alert-danger">❌ Ошибка соединения с Copilot</div>';
+        console.error('Copilot analysis error:', error);
+        contentDiv.innerHTML = '<div class="alert alert-warning">⚠️ Не удалось связаться с Copilot. Проверьте интернет-соединение.</div>';
     }
 }
 
