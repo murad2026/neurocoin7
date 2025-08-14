@@ -28,16 +28,32 @@ def get_conn() -> sqlite3.Connection:
     return conn
 
 @st.cache_data(ttl=60)
-def load_data():
+def load_data(show_fresh_plans=False):
+    """
+    Загружает данные с ограничениями для гостей
+    show_fresh_plans: True для авторизованных пользователей
+    """
     if not os.path.exists(DB_PATH):
         return pd.DataFrame(), pd.DataFrame()
     
     conn = get_conn()
-    signals = pd.read_sql_query("""
-        SELECT * FROM signals 
-        WHERE type = 'trade_plan' 
-        ORDER BY created_at DESC
-    """, conn)
+    
+    # Для гостей показываем только планы старше 24 часов
+    if not show_fresh_plans:
+        day_ago = int((datetime.now() - timedelta(hours=24)).timestamp())
+        signals = pd.read_sql_query("""
+            SELECT * FROM signals 
+            WHERE type = 'trade_plan' AND created_at < ?
+            ORDER BY created_at DESC
+        """, conn, params=(day_ago,))
+    else:
+        # Для авторизованных - все планы
+        signals = pd.read_sql_query("""
+            SELECT * FROM signals 
+            WHERE type = 'trade_plan' 
+            ORDER BY created_at DESC
+        """, conn)
+    
     outcomes = pd.read_sql_query("SELECT * FROM outcomes", conn)
     conn.close()
     
@@ -89,7 +105,48 @@ def get_risk_color(rr_value):
     except:
         return "⚪"
 
+def check_access():
+    """Проверяет права доступа к свежим планам"""
+    # Проверяем URL параметры
+    query_params = st.query_params
+    access_key = query_params.get("key", "")
+    
+    # Простой access key для авторизованных пользователей
+    if access_key == "neurocoin_pro_2024":
+        return True
+    
+    # Проверяем сохраненный ключ в session state
+    if 'authenticated' in st.session_state and st.session_state.authenticated:
+        return True
+    
+    return False
+
+def show_access_form():
+    """Показывает форму для получения доступа к свежим планам"""
+    st.warning("🔒 **Гостевой режим** - показаны только устаревшие планы (старше 24 часов)")
+    
+    with st.expander("🔑 Получить доступ к свежим планам"):
+        st.info("""
+        **Для доступа к актуальным планам:**
+        1. 📝 [Зарегистрируйтесь на сайте](https://neurocoin-webapp.onrender.com/register)
+        2. 💳 Оформите подписку Pro
+        3. 🔗 Используйте персональную ссылку из аккаунта
+        """)
+        
+        # Простая форма для ввода access key
+        access_key = st.text_input("Или введите ключ доступа:", type="password")
+        if st.button("Войти"):
+            if access_key == "neurocoin_pro_2024":
+                st.session_state.authenticated = True
+                st.success("✅ Доступ получен! Обновляем данные...")
+                st.rerun()
+            else:
+                st.error("❌ Неверный ключ доступа")
+
 def main():
+    # Проверяем права доступа
+    has_access = check_access()
+    
     # CSS для мобильной адаптации (Apple/Google стиль)
     st.markdown("""
     <style>
@@ -142,10 +199,16 @@ def main():
     </style>
     """, unsafe_allow_html=True)
     
-    # Заголовок с мобильной адаптацией
-    st.markdown("""
+    # Заголовок с мобильной адаптацией и индикатором режима
+    access_badge = "🔓 Pro Access" if has_access else "🔒 Guest Mode"
+    badge_color = "#10b981" if has_access else "#f59e0b"
+    
+    st.markdown(f"""
     <div style='text-align: center; margin-bottom: 1.5rem;'>
-        <h1>📈 NeuroCoin Trade Plans</h1>
+        <h1>📈 NeuroCoin Trade Plans 
+        <span style='background: {badge_color}; color: white; padding: 4px 12px; border-radius: 15px; font-size: 14px; margin-left: 15px;'>
+            {access_badge}
+        </span></h1>
         <p style='font-size: 1rem; color: #666; margin: 0;'>Умные торговые планы для криптовалют</p>
     </div>
     """, unsafe_allow_html=True)
@@ -157,12 +220,33 @@ def main():
             load_data.clear()
             st.rerun()
     
-    # Загружаем данные
-    signals, outcomes = load_data()
+    # Показываем форму доступа если нужно
+    if not has_access:
+        show_access_form()
+    
+    # Загружаем данные с учетом прав доступа
+    signals, outcomes = load_data(show_fresh_plans=has_access)
     
     if signals.empty:
-        st.info("📊 Данные загружаются... Торговые планы появятся в ближайшее время!")
+        if has_access:
+            st.info("📊 Данные загружаются... Торговые планы появятся в ближайшее время!")
+        else:
+            st.info("📊 Нет устаревших планов для показа. Свежие планы доступны только Pro пользователям!")
         return
+    
+    # Показываем информацию о скрытых планах для гостей
+    if not has_access:
+        # Подсчитываем скрытые планы
+        conn = get_conn()
+        day_ago = int((datetime.now() - timedelta(hours=24)).timestamp())
+        hidden_count = conn.execute("""
+            SELECT COUNT(*) FROM signals 
+            WHERE type = 'trade_plan' AND created_at >= ?
+        """, (day_ago,)).fetchone()[0]
+        conn.close()
+        
+        if hidden_count > 0:
+            st.info(f"🔒 **{hidden_count} свежих планов скрыто** - доступны только Pro пользователям")
     
     # Объединяем с результатами
     df = signals.merge(outcomes, left_on="id", right_on="signal_id", how="left")
