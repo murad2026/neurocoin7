@@ -152,7 +152,7 @@ def main():
     
     if signals_df.empty:
         st.warning("📭 No trade plans found. Generate some plans to populate the dashboard!")
-        st.code("curl 'https://neurocoin7.onrender.com/trade_plan/BTCUSDT?balance=2000&risk=1.5'")
+        st.code("curl 'https://neurocoin-api.onrender.com/trade_plan/BTCUSDT?balance=2000&risk=1.5'")
         return
     
     # Применение фильтров

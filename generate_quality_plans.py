@@ -14,7 +14,7 @@ from app.adaptive_learning import get_adaptive_params
 
 # Топ пары с хорошей ликвидностью
 QUALITY_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
-API_BASE = os.getenv("API_BASE_URL", "https://neurocoin7.onrender.com")
+API_BASE = os.getenv("API_BASE_URL", "https://neurocoin-api.onrender.com")
 
 def generate_quality_plan(symbol, balance=3000, risk=1.5):
     """Генерирует и фильтрует качественные торговые планы"""
