@@ -279,19 +279,42 @@ def set_webhook():
     url = f"https://api.telegram.org/bot{TOKEN}/setWebhook"
     webhook_url = f"{WEBHOOK_URL}/webhook"
     
-    try:
-        response = requests.post(url, json={"url": webhook_url})
-        response.raise_for_status()
-        result = response.json()
-        if result.get('ok'):
-            print(f"✅ Webhook set successfully: {webhook_url}")
-            return True
-        else:
-            print(f"❌ Failed to set webhook: {result}")
+    # Попробуем без прокси сначала, потом с прокси
+    for attempt in [False, True]:
+        try:
+            if attempt:
+                # Второй раз пробуем с прокси
+                proxies = {
+                    'http': os.getenv('HTTP_PROXY'),
+                    'https': os.getenv('HTTPS_PROXY')
+                }
+                if not (proxies.get('http') or proxies.get('https')):
+                    break  # Нет прокси - не пробуем
+                print("🔄 Retrying with proxy...")
+                response = requests.post(url, json={"url": webhook_url}, proxies=proxies, timeout=10)
+            else:
+                # Первый раз без прокси
+                response = requests.post(url, json={"url": webhook_url}, timeout=10)
+            
+            response.raise_for_status()
+            result = response.json()
+            if result.get('ok'):
+                print(f"✅ Webhook set successfully: {webhook_url}")
+                return True
+            else:
+                print(f"❌ Failed to set webhook: {result}")
+                if not attempt:  # Если первый раз - попробуем еще раз
+                    continue
+                return False
+                
+        except Exception as e:
+            print(f"❌ Error setting webhook (attempt {attempt + 1}): {e}")
+            if not attempt:  # Если первый раз - попробуем еще раз
+                continue
+            print("⚠️ Webhook setup failed, bot will work in polling mode")
             return False
-    except Exception as e:
-        print(f"❌ Error setting webhook: {e}")
-        return False
+    
+    return False
 
 if __name__ == "__main__":
     print("🤖 NeuroCoin Hybrid Bot starting...")
@@ -316,5 +339,9 @@ if __name__ == "__main__":
         print("📱 Running in polling mode (webhook URL not set)")
     
     # Запускаем Flask сервер
-    port = int(os.getenv('PORT', 5000))
+    try:
+        port = int(os.getenv('PORT', 5000))
+    except ValueError:
+        print("⚠️ Invalid PORT value, using default 5000")
+        port = 5000
     app.run(host='0.0.0.0', port=port, debug=False)
