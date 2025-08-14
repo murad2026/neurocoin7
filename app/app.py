@@ -1,5 +1,6 @@
 import sys
 import os
+import sqlite3
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from telegram_queue import enqueue_telegram_signal, enqueue_trade_plan
 from app.db import save_trade_plan, save_signal
@@ -60,6 +61,10 @@ os.environ.pop('HTTPS_PROXY', None)
 os.environ.pop('https_proxy', None)
 
 load_dotenv()
+
+# Database path
+PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(PROJECT_ROOT, "..", "data", "signals.db")
 
 
 app = Flask(__name__)
