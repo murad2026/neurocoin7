@@ -207,9 +207,18 @@
                                                     </div>
                                                 </div>
                                             {% else %}
-                                                <button class="btn btn-action btn-copy" onclick="copyPlan('{{ plan.symbol }}', '{{ plan.direction }}', {{ plan.entry_price }}, {{ plan.stop_loss }}, {{ plan.take_profit_1 }})">
-                                                    📋 Скопировать план
-                                                </button>
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <button class="btn btn-action btn-copy btn-sm w-100" onclick="copyPlan('{{ plan.symbol }}', '{{ plan.direction }}', {{ plan.entry_price }}, {{ plan.stop_loss }}, {{ plan.take_profit_1 }})">
+                                                            📋 Копировать
+                                                        </button>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <button class="btn btn-copilot btn-sm w-100" onclick="openCopilot({{ plan | tojson }})">
+                                                            🤖 Copilot
+                                                        </button>
+                                                    </div>
+                                                </div>
                                             {% endif %}
                                         </div>
                                     </div>
@@ -283,6 +292,75 @@
                         Настроить
                     </a>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Copilot Modal -->
+<div class="modal fade" id="copilotModal" tabindex="-1" aria-labelledby="copilotModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header gradient-bg text-white">
+                <h5 class="modal-title" id="copilotModalLabel">
+                    🤖 Trade-Plan Copilot
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- План для анализа -->
+                <div id="copilot-plan-info" class="card mb-4" style="display: none;">
+                    <div class="card-header">
+                        <h6 class="mb-0">📊 Анализируемый план</h6>
+                    </div>
+                    <div class="card-body" id="copilot-plan-details">
+                        <!-- План будет вставлен через JS -->
+                    </div>
+                </div>
+                
+                <!-- Анализ Copilot -->
+                <div id="copilot-analysis" style="display: none;">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="mb-0">🔍 AI Анализ плана</h6>
+                        </div>
+                        <div class="card-body" id="copilot-analysis-content">
+                            <!-- Анализ будет вставлен через JS -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Чат с Copilot -->
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">💬 Задайте вопрос Copilot</h6>
+                    </div>
+                    <div class="card-body">
+                        <div id="copilot-chat-messages" class="mb-3" style="max-height: 300px; overflow-y: auto;">
+                            <div class="alert alert-info">
+                                <strong>🤖 Copilot:</strong> Привет! Я помогу разобраться с торговым планом. Задавай любые вопросы:
+                                <ul class="mb-0 mt-2">
+                                    <li>"Почему именно этот уровень входа?"</li>
+                                    <li>"Какой размер позиции использовать?"</li>
+                                    <li>"Как управлять рисками?"</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <input type="text" id="copilot-message-input" class="form-control" 
+                                   placeholder="Напишите ваш вопрос..." onkeypress="handleCopilotKeyPress(event)">
+                            <button class="btn btn-primary" onclick="sendCopilotMessage()">
+                                <i class="fas fa-paper-plane"></i> Отправить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                <button type="button" class="btn btn-primary" onclick="analyzePlanWithCopilot()">
+                    🔍 Повторить анализ
+                </button>
             </div>
         </div>
     </div>
@@ -393,6 +471,202 @@ function showCopyNotification() {
             }
         }, 300);
     }, 3000);
+}
+
+// === COPILOT FUNCTIONS ===
+let currentPlan = null;
+
+function openCopilot(plan) {
+    currentPlan = plan;
+    
+    // Показываем информацию о плане
+    displayPlanInfo(plan);
+    
+    // Автоматически анализируем план
+    analyzePlanWithCopilot();
+    
+    // Открываем модальное окно
+    const modal = new bootstrap.Modal(document.getElementById('copilotModal'));
+    modal.show();
+}
+
+function displayPlanInfo(plan) {
+    const planInfoDiv = document.getElementById('copilot-plan-info');
+    const planDetailsDiv = document.getElementById('copilot-plan-details');
+    
+    const direction = plan.direction === 'Long' ? '📈 ПОКУПКА' : '📉 ПРОДАЖА';
+    const directionClass = plan.direction === 'Long' ? 'text-success' : 'text-danger';
+    
+    planDetailsDiv.innerHTML = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6 class="${directionClass}">${direction} ${plan.symbol}</h6>
+                <p class="mb-1"><strong>🎯 Вход:</strong> $${plan.entry_price.toFixed(4)}</p>
+                <p class="mb-1"><strong>🛑 Стоп:</strong> $${plan.stop_loss.toFixed(4)}</p>
+                <p class="mb-0"><strong>💎 Цель:</strong> $${plan.take_profit_1.toFixed(4)}</p>
+            </div>
+            <div class="col-md-6">
+                <p class="mb-1"><strong>💰 R/R:</strong> 1:${plan.rr1.toFixed(1)}</p>
+                <p class="mb-1"><strong>📊 Риск:</strong> ${Math.abs((plan.entry_price - plan.stop_loss) / plan.entry_price * 100).toFixed(1)}%</p>
+                <p class="mb-0"><strong>📈 Потенциал:</strong> ${Math.abs((plan.take_profit_1 - plan.entry_price) / plan.entry_price * 100).toFixed(1)}%</p>
+            </div>
+        </div>
+    `;
+    
+    planInfoDiv.style.display = 'block';
+}
+
+async function analyzePlanWithCopilot() {
+    if (!currentPlan) return;
+    
+    const analysisDiv = document.getElementById('copilot-analysis');
+    const contentDiv = document.getElementById('copilot-analysis-content');
+    
+    // Показываем загрузку
+    contentDiv.innerHTML = '<div class="text-center"><div class="spinner-border" role="status"></div><p>🤖 Copilot анализирует план...</p></div>';
+    analysisDiv.style.display = 'block';
+    
+    try {
+        const response = await fetch('/api/copilot/analyze', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(currentPlan)
+        });
+        
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            displayCopilotAnalysis(data.analysis);
+        } else {
+            contentDiv.innerHTML = '<div class="alert alert-danger">❌ Ошибка анализа: ' + data.error + '</div>';
+        }
+    } catch (error) {
+        contentDiv.innerHTML = '<div class="alert alert-danger">❌ Ошибка соединения с Copilot</div>';
+    }
+}
+
+function displayCopilotAnalysis(analysis) {
+    const contentDiv = document.getElementById('copilot-analysis-content');
+    
+    const quality = analysis.plan_quality;
+    const risk = analysis.risk_assessment;
+    
+    let qualityBadge = '';
+    if (quality.quality === 'excellent') {
+        qualityBadge = '<span class="badge bg-success">🌟 Отличный</span>';
+    } else if (quality.quality === 'good') {
+        qualityBadge = '<span class="badge bg-primary">✅ Хороший</span>';
+    } else if (quality.quality === 'acceptable') {
+        qualityBadge = '<span class="badge bg-warning">⚠️ Приемлемый</span>';
+    } else {
+        qualityBadge = '<span class="badge bg-danger">❌ Слабый</span>';
+    }
+    
+    contentDiv.innerHTML = `
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <h6>📊 Качество плана</h6>
+                ${qualityBadge}
+                <p class="mt-2 mb-0">${quality.comment}</p>
+            </div>
+            <div class="col-md-6">
+                <h6>⚠️ Оценка риска</h6>
+                <span class="badge bg-secondary">${risk.color} ${risk.level.toUpperCase()}</span>
+                <p class="mt-2 mb-0">${risk.advice}</p>
+            </div>
+        </div>
+        
+        <div class="mb-3">
+            <h6>🧠 Логика плана</h6>
+            <div class="alert alert-light">
+                ${analysis.explanation.replace(/\\n/g, '<br>')}
+            </div>
+        </div>
+        
+        <div class="mb-3">
+            <h6>💡 Рекомендации</h6>
+            <ul class="list-unstyled">
+                ${analysis.recommendations.map(rec => `<li class="mb-1">• ${rec}</li>`).join('')}
+            </ul>
+        </div>
+        
+        <div>
+            <h6>🧘 Психологические советы</h6>
+            <ul class="list-unstyled">
+                ${analysis.psychological_notes.map(note => `<li class="mb-1">• ${note}</li>`).join('')}
+            </ul>
+        </div>
+    `;
+}
+
+async function sendCopilotMessage() {
+    const input = document.getElementById('copilot-message-input');
+    const message = input.value.trim();
+    
+    if (!message) return;
+    
+    // Добавляем сообщение пользователя
+    addChatMessage('user', message);
+    input.value = '';
+    
+    // Показываем, что Copilot печатает
+    addChatMessage('copilot', '🤖 печатает...', 'typing');
+    
+    try {
+        const response = await fetch('/api/copilot/chat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                message: message,
+                plan_context: currentPlan
+            })
+        });
+        
+        const data = await response.json();
+        
+        // Удаляем индикатор печатания
+        removeTypingIndicator();
+        
+        if (data.status === 'success') {
+            addChatMessage('copilot', data.response);
+        } else {
+            addChatMessage('copilot', '❌ Извините, произошла ошибка. Попробуйте еще раз.');
+        }
+    } catch (error) {
+        removeTypingIndicator();
+        addChatMessage('copilot', '❌ Ошибка соединения. Проверьте интернет.');
+    }
+}
+
+function addChatMessage(sender, message, type = '') {
+    const messagesDiv = document.getElementById('copilot-chat-messages');
+    const messageDiv = document.createElement('div');
+    
+    if (sender === 'user') {
+        messageDiv.className = 'alert alert-primary mb-2';
+        messageDiv.innerHTML = `<strong>👤 Вы:</strong> ${message}`;
+    } else {
+        messageDiv.className = `alert alert-info mb-2 ${type}`;
+        messageDiv.innerHTML = `<strong>🤖 Copilot:</strong> ${message.replace(/\\n/g, '<br>')}`;
+    }
+    
+    messagesDiv.appendChild(messageDiv);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+function removeTypingIndicator() {
+    const typingElements = document.querySelectorAll('.typing');
+    typingElements.forEach(el => el.remove());
+}
+
+function handleCopilotKeyPress(event) {
+    if (event.key === 'Enter') {
+        sendCopilotMessage();
+    }
 }
 </script>
 <script>
