@@ -10,11 +10,12 @@ import plotly.express as px
 import plotly.graph_objects as go
 from datetime import datetime, timedelta
 
-# Конфигурация страницы
+# Конфигурация страницы с мобильной адаптацией
 st.set_page_config(
     page_title="NeuroCoin | Trade Plans Dashboard", 
     layout="wide",
-    page_icon="📈"
+    page_icon="📈",
+    initial_sidebar_state="collapsed"  # Скрываем sidebar на мобильных
 )
 
 # Путь к БД
@@ -89,11 +90,63 @@ def get_risk_color(rr_value):
         return "⚪"
 
 def main():
-    # Заголовок с логотипом
+    # CSS для мобильной адаптации (Apple/Google стиль)
     st.markdown("""
-    <div style='text-align: center; margin-bottom: 2rem;'>
+    <style>
+        /* Мобильная адаптация */
+        @media (max-width: 768px) {
+            .main .block-container {
+                padding: 1rem 0.5rem;
+            }
+            h1 { font-size: 1.5rem !important; }
+            h2 { font-size: 1.2rem !important; }
+            h3 { font-size: 1rem !important; }
+        }
+        
+        /* Apple/Google стиль кнопок */
+        .stButton button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            min-height: 44px; /* Touch-friendly размер */
+            transition: all 0.3s ease;
+        }
+        
+        .stButton button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* Material Design карточки */
+        .plan-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 1rem;
+            margin: 0.5rem 0;
+            border-left: 4px solid #667eea;
+        }
+        
+        /* Цветовые индикаторы */
+        .long-indicator { color: #4CAF50; font-weight: bold; }
+        .short-indicator { color: #f44336; font-weight: bold; }
+        .price-tag { 
+            background: #f5f5f5; 
+            padding: 0.2rem 0.5rem; 
+            border-radius: 8px; 
+            font-family: monospace;
+            font-weight: bold;
+        }
+    </style>
+    """, unsafe_allow_html=True)
+    
+    # Заголовок с мобильной адаптацией
+    st.markdown("""
+    <div style='text-align: center; margin-bottom: 1.5rem;'>
         <h1>📈 NeuroCoin Trade Plans</h1>
-        <p style='font-size: 1.2rem; color: #666;'>Умные торговые планы для криптовалют</p>
+        <p style='font-size: 1rem; color: #666; margin: 0;'>Умные торговые планы для криптовалют</p>
     </div>
     """, unsafe_allow_html=True)
     
@@ -122,7 +175,9 @@ def main():
     successful_plans = (df["outcome"] == "TP1").sum()
     win_rate = (successful_plans / evaluated_plans * 100) if evaluated_plans > 0 else 0
     
-    col1, col2, col3, col4 = st.columns(4)
+    # Мобильная адаптация: 2x2 на мобильных, 4x1 на десктопе
+    col1, col2 = st.columns(2)
+    col3, col4 = st.columns(2)
     
     with col1:
         st.metric(
@@ -163,89 +218,78 @@ def main():
         st.info("Нет активных планов")
         return
     
-    # Отображаем планы как карточки
+    # Отображаем планы как карточки (мобильная адаптация)
     for idx, plan in recent_plans.iterrows():
+        direction_class = "long-indicator" if plan['direction'] == "Long" else "short-indicator"
+        direction_emoji = "🟢 LONG" if plan['direction'] == "Long" else "🔴 SHORT"
+        
         with st.container():
             st.markdown("---")
             
-            # Заголовок плана
-            col1, col2, col3, col4 = st.columns([2, 1, 1, 1])
-            
+            # Заголовок плана (мобильная версия)
+            col1, col2 = st.columns([3, 1])
             with col1:
-                direction_emoji = "🟢 LONG" if plan['direction'] == "Long" else "🔴 SHORT"
-                st.markdown(f"### {direction_emoji} {plan['symbol']}")
+                st.markdown(f'<h3 class="{direction_class}">{direction_emoji} {plan["symbol"]}</h3>', unsafe_allow_html=True)
+            with col2:
                 st.caption(f"⏰ {time_ago(plan['created_at'])}")
             
-            with col2:
+            # Статус и риск (одна строка)
+            col1, col2, col3 = st.columns(3)
+            with col1:
                 risk_indicator = get_risk_color(plan.get('rr1', 0))
-                st.markdown(f"**Риск/Прибыль**")
-                st.markdown(f"{risk_indicator} 1:{plan.get('rr1', 0):.1f}")
+                st.markdown(f"**Риск/Прибыль:** {risk_indicator} 1:{plan.get('rr1', 0):.1f}")
             
-            with col3:
+            with col2:
                 status = plan.get('status', 'pending')
                 if status == 'pending':
-                    st.markdown("**Статус**")
-                    st.markdown("⏳ Ожидание")
+                    st.markdown("**Статус:** ⏳ Ожидание")
                 elif status == 'evaluated':
                     outcome = plan.get('outcome', 'unknown')
                     if outcome == 'TP1':
-                        st.markdown("**Результат**")
-                        st.markdown("✅ Прибыль")
+                        st.markdown("**Результат:** ✅ Прибыль")
                     elif outcome == 'SL':
-                        st.markdown("**Результат**")
-                        st.markdown("❌ Стоп-лосс")
+                        st.markdown("**Результат:** ❌ Стоп-лосс")
                     else:
-                        st.markdown("**Результат**")
-                        st.markdown("⏸️ Истек")
+                        st.markdown("**Результат:** ⏸️ Истек")
             
-            with col4:
+            with col3:
                 if plan.get('outcome') == 'TP1' and 'r_achieved' in plan:
                     r_value = plan.get('r_achieved', 0)
-                    st.markdown("**Прибыль**")
-                    st.markdown(f"💰 +{r_value:.2f}R")
+                    st.markdown(f"**Прибыль:** 💰 +{r_value:.2f}R")
             
-            # Детали плана
+            # Цены (мобильная адаптация)
+            st.markdown("**💰 Торговые уровни:**")
             col1, col2, col3 = st.columns(3)
             
             with col1:
-                st.markdown("**🎯 Точка входа**")
                 entry_price = format_price(plan.get('entry_price', 0), plan['symbol'])
-                st.markdown(f"`{entry_price}`")
-                
-                if 'entry_zone_low' in plan and 'entry_zone_high' in plan:
-                    zone_low = format_price(plan['entry_zone_low'], plan['symbol'])
-                    zone_high = format_price(plan['entry_zone_high'], plan['symbol'])
-                    st.caption(f"Зона: {zone_low} - {zone_high}")
+                st.markdown(f'🎯 **Вход:** <span class="price-tag">{entry_price}</span>', unsafe_allow_html=True)
             
             with col2:
-                st.markdown("**🛑 Стоп-лосс**")
                 sl_price = format_price(plan.get('stop_loss', 0), plan['symbol'])
-                st.markdown(f"`{sl_price}`")
-                
-                # Расчет процента риска
-                try:
-                    entry = float(plan.get('entry_price', 0))
-                    sl = float(plan.get('stop_loss', 0))
-                    if entry > 0:
-                        risk_pct = abs((sl - entry) / entry * 100)
-                        st.caption(f"Риск: -{risk_pct:.1f}%")
-                except:
-                    pass
+                st.markdown(f'🛑 **Стоп:** <span class="price-tag">{sl_price}</span>', unsafe_allow_html=True)
             
             with col3:
-                st.markdown("**💎 Цель прибыли**")
                 tp_price = format_price(plan.get('take_profit_1', 0), plan['symbol'])
-                st.markdown(f"`{tp_price}`")
+                st.markdown(f'💎 **Цель:** <span class="price-tag">{tp_price}</span>', unsafe_allow_html=True)
+            
+            # Проценты изменения
+            try:
+                entry = float(plan.get('entry_price', 0))
+                sl = float(plan.get('stop_loss', 0))
+                tp = float(plan.get('take_profit_1', 0))
                 
-                # Расчет процента прибыли
-                try:
-                    entry = float(plan.get('entry_price', 0))
-                    tp = float(plan.get('take_profit_1', 0))
-                    if entry > 0:
-                        profit_pct = abs((tp - entry) / entry * 100)
-                        st.caption(f"Прибыль: +{profit_pct:.1f}%")
-                except:
-                    pass
+                if entry > 0:
+                    risk_pct = abs((sl - entry) / entry * 100)
+                    profit_pct = abs((tp - entry) / entry * 100)
+                    
+                    col1, col2 = st.columns(2)
+                    with col1:
+                        st.caption(f"📉 Риск: -{risk_pct:.1f}%")
+                    with col2:
+                        st.caption(f"📈 Потенциал: +{profit_pct:.1f}%")
+            except:
+                pass
     
     # === ГРАФИК ПРОИЗВОДИТЕЛЬНОСТИ ===
     if not df.empty and 'r_achieved' in df.columns:
@@ -273,8 +317,10 @@ def main():
                 title="Накопительная прибыль по времени",
                 xaxis_title="Дата",
                 yaxis_title="Прибыль (R)",
-                height=400,
-                showlegend=False
+                height=300,  # Меньше высота для мобильных
+                showlegend=False,
+                margin=dict(l=20, r=20, t=40, b=20),  # Компактные отступы
+                font=dict(size=12)  # Читаемый шрифт на мобильных
             )
             
             st.plotly_chart(fig, use_container_width=True)

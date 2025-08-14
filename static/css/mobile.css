@@ -1,0 +1,324 @@
+/* 
+Mobile-First CSS для NeuroCoin Web App
+Apple/Google Design Guidelines
+*/
+
+/* === BASE STYLES === */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.5;
+    color: #333;
+    background: #f8f9fa;
+}
+
+/* === MOBILE-FIRST CONTAINERS === */
+.container {
+    max-width: 100%;
+    padding: 0 16px;
+    margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+    .container {
+        max-width: 1200px;
+        padding: 0 24px;
+    }
+}
+
+/* === APPLE/GOOGLE STYLE BUTTONS === */
+.btn {
+    display: inline-block;
+    padding: 12px 24px;
+    min-height: 44px; /* Apple touch target */
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    font-size: 16px; /* Prevent zoom on iOS */
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+    color: white;
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+    color: white;
+}
+
+/* === MATERIAL DESIGN CARDS === */
+.card {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin: 16px 0;
+    overflow: hidden;
+    border: none;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 16px;
+    font-weight: 600;
+}
+
+.card-body {
+    padding: 16px;
+}
+
+/* === TRADING PLAN CARDS === */
+.plan-card {
+    border-left: 4px solid #667eea;
+    margin: 12px 0;
+    transition: transform 0.2s ease;
+}
+
+.plan-card:hover {
+    transform: translateY(-2px);
+}
+
+.plan-card.long {
+    border-left-color: #4CAF50;
+}
+
+.plan-card.short {
+    border-left-color: #f44336;
+}
+
+/* === PRICE TAGS === */
+.price-tag {
+    background: #f5f5f5;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: 'SF Mono', 'Monaco', 'Cascadia Code', monospace;
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-block;
+}
+
+.price-entry { background: #e3f2fd; color: #1976d2; }
+.price-stop { background: #ffebee; color: #d32f2f; }
+.price-target { background: #e8f5e8; color: #388e3c; }
+
+/* === STATUS INDICATORS === */
+.status-badge {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.status-pending { background: #fff3e0; color: #f57c00; }
+.status-active { background: #e8f5e8; color: #388e3c; }
+.status-completed { background: #e3f2fd; color: #1976d2; }
+.status-failed { background: #ffebee; color: #d32f2f; }
+
+/* === DIRECTION INDICATORS === */
+.direction-long {
+    color: #4CAF50;
+    font-weight: bold;
+}
+
+.direction-short {
+    color: #f44336;
+    font-weight: bold;
+}
+
+/* === RESPONSIVE GRID === */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    margin: -8px;
+}
+
+.col {
+    flex: 1;
+    padding: 8px;
+    min-width: 0;
+}
+
+.col-12 { flex: 0 0 100%; }
+.col-6 { flex: 0 0 50%; }
+.col-4 { flex: 0 0 33.333%; }
+.col-3 { flex: 0 0 25%; }
+
+@media (max-width: 768px) {
+    .col-sm-12 { flex: 0 0 100%; }
+    .col-sm-6 { flex: 0 0 50%; }
+}
+
+/* === METRICS === */
+.metric {
+    text-align: center;
+    padding: 16px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin: 8px 0;
+}
+
+.metric-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: #333;
+    margin: 0;
+}
+
+.metric-label {
+    font-size: 14px;
+    color: #666;
+    margin: 4px 0 0;
+}
+
+/* === MOBILE NAVIGATION === */
+.mobile-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    border-top: 1px solid #e0e0e0;
+    padding: 8px 0;
+    z-index: 1000;
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .mobile-nav {
+        display: flex;
+        justify-content: space-around;
+    }
+    
+    body {
+        padding-bottom: 70px; /* Space for mobile nav */
+    }
+}
+
+.nav-item {
+    text-align: center;
+    padding: 8px;
+    color: #666;
+    text-decoration: none;
+    font-size: 12px;
+    min-width: 60px;
+}
+
+.nav-item.active {
+    color: #667eea;
+}
+
+/* === FORMS === */
+.form-group {
+    margin: 16px 0;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #333;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 16px; /* Prevent zoom on iOS */
+    transition: border-color 0.3s ease;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+/* === ALERTS === */
+.alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin: 16px 0;
+}
+
+.alert-success {
+    background: #e8f5e8;
+    color: #2e7d32;
+    border-left: 4px solid #4caf50;
+}
+
+.alert-danger {
+    background: #ffebee;
+    color: #c62828;
+    border-left: 4px solid #f44336;
+}
+
+.alert-info {
+    background: #e3f2fd;
+    color: #1565c0;
+    border-left: 4px solid #2196f3;
+}
+
+/* === TYPOGRAPHY === */
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 0 0 16px;
+}
+
+h1 { font-size: 28px; }
+h2 { font-size: 24px; }
+h3 { font-size: 20px; }
+h4 { font-size: 18px; }
+
+@media (max-width: 768px) {
+    h1 { font-size: 24px; }
+    h2 { font-size: 20px; }
+    h3 { font-size: 18px; }
+    h4 { font-size: 16px; }
+}
+
+/* === UTILITIES === */
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.text-right { text-align: right; }
+
+.mb-0 { margin-bottom: 0; }
+.mb-1 { margin-bottom: 8px; }
+.mb-2 { margin-bottom: 16px; }
+.mb-3 { margin-bottom: 24px; }
+
+.mt-0 { margin-top: 0; }
+.mt-1 { margin-top: 8px; }
+.mt-2 { margin-top: 16px; }
+.mt-3 { margin-top: 24px; }
+
+.d-none { display: none; }
+.d-block { display: block; }
+.d-flex { display: flex; }
+
+@media (max-width: 768px) {
+    .d-sm-none { display: none; }
+    .d-sm-block { display: block; }
+}
