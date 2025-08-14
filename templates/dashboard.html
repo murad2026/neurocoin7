@@ -214,7 +214,15 @@
                                                         </button>
                                                     </div>
                                                     <div class="col-6">
-                                                        <button class="btn btn-copilot btn-sm w-100" onclick="openCopilot({{ plan | tojson }})">
+                                                        <button class="btn btn-copilot btn-sm w-100" onclick="openCopilot({
+                                                            symbol: '{{ plan.symbol }}',
+                                                            direction: '{{ plan.direction }}',
+                                                            entry_price: {{ plan.entry_price }},
+                                                            stop_loss: {{ plan.stop_loss }},
+                                                            take_profit_1: {{ plan.take_profit_1 }},
+                                                            rr1: {{ plan.rr1 }},
+                                                            created_at: {{ plan.created_at }}
+                                                        })">
                                                             🤖 Copilot
                                                         </button>
                                                     </div>
@@ -477,6 +485,7 @@ function showCopyNotification() {
 let currentPlan = null;
 
 function openCopilot(plan) {
+    console.log('🤖 Opening Copilot with plan:', plan);
     currentPlan = plan;
     
     // Показываем информацию о плане
