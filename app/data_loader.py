@@ -46,7 +46,7 @@ def fetch_data(symbol, interval="1h"):
     url = f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval={interval}&limit=500"
     response = requests.get(
         url,
-        proxies=proxies if (proxies.get('http') or proxies.get('https')) else None,
+        proxies=proxies if (proxies and (proxies.get('http') or proxies.get('https'))) else None,
         timeout=10
     )
     response.raise_for_status()

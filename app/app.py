@@ -99,7 +99,7 @@ def fetch_data(symbol, interval="1h"):
     url = f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval={interval}&limit=500"
     response = requests.get(
         url,
-        proxies=proxies if proxies.get('http') else None,
+        proxies=proxies if (proxies and (proxies.get('http') or proxies.get('https'))) else None,
         timeout=10
     )
     response.raise_for_status()
@@ -172,7 +172,7 @@ def get_current_volume(symbol):
     url = f"https://api.binance.com/api/v3/ticker/24hr?symbol={symbol}"
     response = requests.get(
         url,
-        proxies=proxies if proxies.get('http') else None,
+        proxies=proxies if (proxies and (proxies.get('http') or proxies.get('https'))) else None,
         timeout=10
     )
     response.raise_for_status()
@@ -182,7 +182,7 @@ def get_current_price(symbol):
     url = f"https://api.binance.com/api/v3/ticker/price?symbol={symbol}"
     response = requests.get(
         url,
-        proxies=proxies if proxies.get('http') else None,
+        proxies=proxies if (proxies and (proxies.get('http') or proxies.get('https'))) else None,
         timeout=10
     )
     response.raise_for_status()

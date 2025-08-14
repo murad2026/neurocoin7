@@ -15,7 +15,7 @@ def get_binance_price(symbol):
     """Получает текущую цену монеты с Binance."""
     url = f"https://api.binance.com/api/v3/ticker/price?symbol={symbol}"
     try:
-        proxies_arg = proxies if (proxies.get('http') or proxies.get('https')) else None
+        proxies_arg = proxies if (proxies and (proxies.get('http') or proxies.get('https'))) else None
         response = requests.get(url, proxies=proxies_arg, timeout=10)
         response.raise_for_status()
         data = response.json()
