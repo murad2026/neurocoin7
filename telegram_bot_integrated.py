@@ -291,6 +291,13 @@ async def main():
     """Главная функция бота"""
     if not TOKEN:
         print("❌ TELEGRAM_BOT_TOKEN not found in environment variables!")
+        print("🔧 Please set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID")
+        print("💡 For production, these should be set in Render environment variables")
+        return
+    
+    if not ADMIN_CHAT_ID:
+        print("❌ TELEGRAM_CHAT_ID not found in environment variables!")
+        print("🔧 Please set TELEGRAM_CHAT_ID")
         return
     
     app = ApplicationBuilder().token(TOKEN).build()
@@ -315,4 +322,16 @@ async def main():
     await app.run_polling()
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        # Проверяем, есть ли уже запущенный event loop
+        loop = asyncio.get_event_loop()
+        if loop.is_running():
+            # Если loop уже запущен, создаем задачу
+            import nest_asyncio
+            nest_asyncio.apply()
+            asyncio.run(main())
+        else:
+            asyncio.run(main())
+    except RuntimeError:
+        # Fallback для случаев когда loop закрыт или недоступен
+        asyncio.run(main())

@@ -63,12 +63,12 @@ services:
       - key: API_BASE_URL
         value: "https://neurocoin-api.onrender.com"
 
-  # Integrated Telegram Bot & Queue Worker
+  # Simple Telegram Bot & Queue Worker
   - type: worker
     name: neurocoin-telegram
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: python telegram_bot_integrated.py
+    startCommand: python telegram_bot_simple.py
     envVars:
       - key: TELEGRAM_BOT_TOKEN
         sync: false
