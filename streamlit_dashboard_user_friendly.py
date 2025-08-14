@@ -392,7 +392,29 @@ def main():
         st.info("Нет активных планов")
         return
     
-    # Отображаем планы как карточки (мобильная адаптация)
+    # Сортируем планы по показателю успеха (лучшие первыми)
+    def calculate_success_score(row):
+        try:
+            entry = float(row.get('entry_price', 0))
+            sl = float(row.get('stop_loss', 0))
+            tp = float(row.get('take_profit_1', 0))
+            
+            if entry > 0:
+                risk_pct = abs((sl - entry) / entry * 100)
+                profit_pct = abs((tp - entry) / entry * 100)
+                
+                if risk_pct > 0:
+                    success_ratio = profit_pct / risk_pct
+                    return min(success_ratio * 50, 95)
+            return 0
+        except:
+            return 0
+    
+    # Добавляем колонку с показателем успеха и сортируем
+    recent_plans['success_score'] = recent_plans.apply(calculate_success_score, axis=1)
+    recent_plans = recent_plans.sort_values('success_score', ascending=False)
+    
+    # Отображаем планы как карточки (лучшие первыми)
     for idx, plan in recent_plans.iterrows():
         direction_class = "long-indicator" if plan['direction'] == "Long" else "short-indicator"
         direction_emoji = "📈 LONG" if plan['direction'] == "Long" else "📉 SHORT"  # Спокойные иконки
@@ -400,11 +422,33 @@ def main():
         with st.container():
             st.markdown("---")
             
-            # Заголовок плана (мобильная версия)
-            col1, col2 = st.columns([3, 1])
+            # Заголовок плана с рейтингом
+            success_score = plan.get('success_score', 0)
+            
+            # Определяем значок рейтинга
+            if success_score >= 80:
+                rating_badge = "🌟 ТОП"
+                badge_color = "#10b981"
+            elif success_score >= 60:
+                rating_badge = "✅ ХОРОШ"
+                badge_color = "#667eea"
+            elif success_score >= 40:
+                rating_badge = "⚠️ СРЕДН"
+                badge_color = "#f59e0b"
+            else:
+                rating_badge = "❌ СЛАБ"
+                badge_color = "#ef4444"
+            
+            col1, col2, col3 = st.columns([2, 1, 1])
             with col1:
                 st.markdown(f'<h3 class="{direction_class}">{direction_emoji} {plan["symbol"]}</h3>', unsafe_allow_html=True)
             with col2:
+                st.markdown(f"""
+                <div style='background: {badge_color}; color: white; padding: 5px 10px; border-radius: 8px; text-align: center; font-weight: bold; font-size: 12px;'>
+                    {rating_badge}
+                </div>
+                """, unsafe_allow_html=True)
+            with col3:
                 st.caption(f"⏰ {time_ago(plan['created_at'])}")
             
             # Статус и риск (одна строка)
@@ -431,23 +475,41 @@ def main():
                     r_value = plan.get('r_achieved', 0)
                     st.markdown(f"**Прибыль:** 💰 +{r_value:.2f}R")
             
-            # Цены (мобильная адаптация)
+            # Торговые уровни - крупно и заметно
             st.markdown("**💰 Торговые уровни:**")
+            
+            entry_price = format_price(plan.get('entry_price', 0), plan['symbol'])
+            sl_price = format_price(plan.get('stop_loss', 0), plan['symbol'])
+            tp_price = format_price(plan.get('take_profit_1', 0), plan['symbol'])
+            
+            # Крупное отображение цен
             col1, col2, col3 = st.columns(3)
             
             with col1:
-                entry_price = format_price(plan.get('entry_price', 0), plan['symbol'])
-                st.markdown(f'🎯 **Вход:** <span class="price-tag">{entry_price}</span>', unsafe_allow_html=True)
+                st.markdown(f"""
+                <div style='background: #f8fafc; border: 2px solid #667eea; border-radius: 12px; padding: 15px; text-align: center;'>
+                    <div style='font-size: 12px; color: #64748b; margin-bottom: 5px;'>🎯 ВХОД</div>
+                    <div style='font-size: 18px; font-weight: bold; color: #1e293b; font-family: monospace;'>{entry_price}</div>
+                </div>
+                """, unsafe_allow_html=True)
             
             with col2:
-                sl_price = format_price(plan.get('stop_loss', 0), plan['symbol'])
-                st.markdown(f'🛑 **Стоп:** <span class="price-tag">{sl_price}</span>', unsafe_allow_html=True)
+                st.markdown(f"""
+                <div style='background: #fef2f2; border: 2px solid #ef4444; border-radius: 12px; padding: 15px; text-align: center;'>
+                    <div style='font-size: 12px; color: #ef4444; margin-bottom: 5px;'>🛑 СТОП</div>
+                    <div style='font-size: 18px; font-weight: bold; color: #ef4444; font-family: monospace;'>{sl_price}</div>
+                </div>
+                """, unsafe_allow_html=True)
             
             with col3:
-                tp_price = format_price(plan.get('take_profit_1', 0), plan['symbol'])
-                st.markdown(f'💎 **Цель:** <span class="price-tag">{tp_price}</span>', unsafe_allow_html=True)
+                st.markdown(f"""
+                <div style='background: #f0fdf4; border: 2px solid #10b981; border-radius: 12px; padding: 15px; text-align: center;'>
+                    <div style='font-size: 12px; color: #10b981; margin-bottom: 5px;'>💎 ЦЕЛЬ</div>
+                    <div style='font-size: 20px; font-weight: bold; color: #10b981; font-family: monospace;'>{tp_price}</div>
+                </div>
+                """, unsafe_allow_html=True)
             
-            # Проценты изменения
+            # Анализ риска и потенциала с показателем успеха
             try:
                 entry = float(plan.get('entry_price', 0))
                 sl = float(plan.get('stop_loss', 0))
@@ -457,11 +519,53 @@ def main():
                     risk_pct = abs((sl - entry) / entry * 100)
                     profit_pct = abs((tp - entry) / entry * 100)
                     
-                    col1, col2 = st.columns(2)
+                    # Рассчитываем показатель успеха (потенциал vs риск)
+                    if risk_pct > 0:
+                        success_ratio = profit_pct / risk_pct
+                        success_pct = min(success_ratio * 50, 95)  # Нормализуем до 95% макс
+                    else:
+                        success_pct = 50
+                    
+                    # Определяем качество плана
+                    if success_pct >= 80:
+                        quality_emoji = "🌟"
+                        quality_color = "#10b981"
+                        quality_text = "ОТЛИЧНЫЙ"
+                    elif success_pct >= 60:
+                        quality_emoji = "✅"
+                        quality_color = "#667eea"
+                        quality_text = "ХОРОШИЙ"
+                    elif success_pct >= 40:
+                        quality_emoji = "⚠️"
+                        quality_color = "#f59e0b"
+                        quality_text = "СРЕДНИЙ"
+                    else:
+                        quality_emoji = "❌"
+                        quality_color = "#ef4444"
+                        quality_text = "СЛАБЫЙ"
+                    
+                    # Показатель успеха - крупно и заметно
+                    st.markdown(f"""
+                    <div style='background: {quality_color}; color: white; padding: 15px; border-radius: 12px; text-align: center; margin: 10px 0;'>
+                        <div style='font-size: 24px; font-weight: bold; margin-bottom: 5px;'>
+                            {quality_emoji} {success_pct:.0f}% {quality_text}
+                        </div>
+                        <div style='font-size: 14px; opacity: 0.9;'>
+                            Показатель успеха плана
+                        </div>
+                    </div>
+                    """, unsafe_allow_html=True)
+                    
+                    # Детальная разбивка
+                    col1, col2, col3 = st.columns(3)
                     with col1:
-                        st.caption(f"📉 Риск: -{risk_pct:.1f}%")
+                        st.metric("📉 Риск", f"-{risk_pct:.1f}%", delta=None)
                     with col2:
-                        st.caption(f"📈 Потенциал: +{profit_pct:.1f}%")
+                        st.metric("📈 Потенциал", f"+{profit_pct:.1f}%", delta=None)
+                    with col3:
+                        rr_ratio = profit_pct / risk_pct if risk_pct > 0 else 0
+                        st.metric("⚖️ R/R", f"1:{rr_ratio:.1f}", delta=None)
+                    
             except:
                 pass
     
