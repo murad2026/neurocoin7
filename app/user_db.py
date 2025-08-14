@@ -367,3 +367,85 @@ class UserDatabase:
 
 # Глобальный экземпляр
 user_db = UserDatabase()
+
+# === ФУНКЦИИ ДЛЯ TELEGRAM БОТА ===
+
+def get_user_by_telegram_id(telegram_id: str) -> dict:
+    """Получить пользователя по Telegram ID"""
+    with sqlite3.connect(USER_DB_PATH) as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.execute("""
+            SELECT u.id, u.email, u.telegram_id, u.telegram_username, u.created_at,
+                   s.plan_type, s.status as subscription_status
+            FROM users u
+            LEFT JOIN subscriptions s ON u.id = s.user_id AND s.status = 'active'
+            WHERE u.telegram_id = ?
+        """, (int(telegram_id),))
+        
+        result = cursor.fetchone()
+        
+        if result:
+            return {
+                'id': result['id'],
+                'email': result['email'],
+                'telegram_id': result['telegram_id'],
+                'telegram_username': result['telegram_username'],
+                'created_at': result['created_at'],
+                'subscription_plan': result['plan_type'] or 'free',
+                'subscription_status': result['subscription_status'] or 'inactive'
+            }
+        return None
+
+def get_all_users_with_telegram() -> list:
+    """Получить всех пользователей с Telegram ID"""
+    with sqlite3.connect(USER_DB_PATH) as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.execute("""
+            SELECT u.id, u.email, u.telegram_id, u.telegram_username,
+                   s.plan_type, s.status as subscription_status
+            FROM users u
+            LEFT JOIN subscriptions s ON u.id = s.user_id AND s.status = 'active'
+            WHERE u.telegram_id IS NOT NULL
+        """)
+        
+        results = cursor.fetchall()
+        
+        users = []
+        for result in results:
+            users.append({
+                'id': result['id'],
+                'email': result['email'],
+                'telegram_id': result['telegram_id'],
+                'telegram_username': result['telegram_username'],
+                'subscription_plan': result['plan_type'] or 'free',
+                'subscription_status': result['subscription_status'] or 'inactive'
+            })
+        
+        return users
+
+def update_user_subscription(user_id: int, plan: str, status: str = 'active') -> bool:
+    """Обновить подписку пользователя"""
+    try:
+        expires_at = None
+        if plan == 'pro':
+            expires_at = datetime.now() + timedelta(days=30)  # 30 дней
+            
+        with sqlite3.connect(USER_DB_PATH) as conn:
+            # Деактивируем старые подписки
+            conn.execute("""
+                UPDATE subscriptions 
+                SET status = 'cancelled'
+                WHERE user_id = ? AND status = 'active'
+            """, (user_id,))
+            
+            # Создаем новую подписку
+            conn.execute("""
+                INSERT INTO subscriptions (user_id, plan_type, status, expires_at)
+                VALUES (?, ?, ?, ?)
+            """, (user_id, plan, status, expires_at))
+            
+            conn.commit()
+            return True
+    except Exception as e:
+        print(f"Error updating subscription: {e}")
+        return False

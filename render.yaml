@@ -63,16 +63,12 @@ services:
       - key: API_BASE_URL
         value: "https://neurocoin-api.onrender.com"
 
-  # Telegram Queue Worker
+  # Integrated Telegram Bot & Queue Worker
   - type: worker
     name: neurocoin-telegram
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: |
-      while true; do
-        python telegram_queue_worker.py
-        sleep 30
-      done
+    startCommand: python telegram_bot_integrated.py
     envVars:
       - key: TELEGRAM_BOT_TOKEN
         sync: false
@@ -80,6 +76,8 @@ services:
         sync: false
       - key: TELEGRAM_QUEUE_PATH
         value: "/opt/render/project/src/telegram_queue"
+      - key: WEB_APP_URL
+        value: "https://neurocoin-webapp.onrender.com"
 
   # Outcomes Evaluator (every 30 minutes)
   - type: cron
