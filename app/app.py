@@ -451,8 +451,9 @@ def recent_plans():
         
         cursor = conn.execute("""
             SELECT symbol, direction, entry_price, stop_loss, take_profit_1, 
-                   rr1, created_at, outcome
-            FROM trade_plans 
+                   rr1, created_at
+            FROM signals 
+            WHERE type = 'trade_plan'
             ORDER BY created_at DESC 
             LIMIT 10
         """)
@@ -466,8 +467,7 @@ def recent_plans():
                 'stop_loss': float(row['stop_loss']),
                 'take_profit_1': float(row['take_profit_1']),
                 'rr1': float(row['rr1']),
-                'created_at': row['created_at'],
-                'outcome': row['outcome']
+                'created_at': row['created_at']
             })
         
         conn.close()
