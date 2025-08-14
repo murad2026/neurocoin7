@@ -579,5 +579,8 @@ print("✅ Оценка завершена.")
 
 if __name__ == "__main__":
     #send_telegram_message("✅ NeuroCoin стартовал! ENV переменные загружены и работают 🚀", TELEGRAM_CHAT_ID)
-    port = int(os.getenv('PORT', 10000))
+    try:
+        port = int(os.getenv('PORT', 10000))
+    except (ValueError, TypeError):
+        port = 10000  # fallback если PORT не число
     app.run(host='0.0.0.0', debug=True, use_reloader=False, port=port)
