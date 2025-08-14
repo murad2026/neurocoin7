@@ -138,7 +138,13 @@ def dashboard():
     # Получаем последние торговые планы из API
     try:
         response = requests.get(f"{API_BASE_URL}/api/recent_plans", timeout=10)
-        recent_plans = response.json().get('plans', []) if response.status_code == 200 else []
+        if response.status_code == 200:
+            recent_plans = response.json().get('plans', [])
+            # Для авторизованных пользователей убираем все блюры
+            for plan in recent_plans:
+                plan['is_blurred'] = False
+        else:
+            recent_plans = []
     except:
         recent_plans = []
     
@@ -164,18 +170,36 @@ def guest_dashboard():
             from datetime import datetime
             day_ago = int((datetime.now() - timedelta(hours=24)).timestamp())
             
-            fresh_plans = [plan for plan in all_plans if plan.get('created_at', 0) >= day_ago][:3]
-            old_plans = [plan for plan in all_plans if plan.get('created_at', 0) < day_ago][:3]
+            print(f"DEBUG: Current timestamp: {int(datetime.now().timestamp())}")
+            print(f"DEBUG: Day ago timestamp: {day_ago}")
+            print(f"DEBUG: Total plans: {len(all_plans)}")
             
-            # Помечаем свежие планы как заблюренные
-            for plan in fresh_plans:
-                plan['is_blurred'] = True
+            fresh_plans = []
+            old_plans = []
+            
+            for plan in all_plans:
+                plan_time = plan.get('created_at', 0)
+                print(f"DEBUG: Plan {plan.get('symbol')} created at {plan_time} ({'fresh' if plan_time >= day_ago else 'old'})")
+                
+                if plan_time >= day_ago:
+                    plan['is_blurred'] = True
+                    fresh_plans.append(plan)
+                else:
+                    plan['is_blurred'] = False  # Явно помечаем как не заблюренные
+                    old_plans.append(plan)
+            
+            # Берем только первые 3 свежих и 3 старых
+            fresh_plans = fresh_plans[:3]
+            old_plans = old_plans[:3]
             
             recent_plans = fresh_plans + old_plans
+            print(f"DEBUG: Fresh plans: {len(fresh_plans)}, Old plans: {len(old_plans)}")
         else:
             recent_plans = []
-    except:
+            print(f"DEBUG: API error: {response.status_code}")
+    except Exception as e:
         recent_plans = []
+        print(f"DEBUG: Exception: {e}")
     
     # Фейковая статистика для мотивации
     fake_stats = {

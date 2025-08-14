@@ -11,30 +11,40 @@
                 <i class="fas fa-tachometer-alt text-primary"></i> Дашборд
             </h1>
             <p class="lead text-muted">
-                Добро пожаловать, {{ user.email }}! 
-                {% if subscription.plan_type.value == 'pro' %}
-                    <span class="badge bg-warning text-dark">
-                        <i class="fas fa-crown"></i> Pro Member
-                    </span>
+                {% if user %}
+                    Добро пожаловать, {{ user.email }}! 
+                    {% if subscription and subscription.plan_type.value == 'pro' %}
+                        <span class="badge bg-warning text-dark">
+                            <i class="fas fa-crown"></i> Pro Member
+                        </span>
+                    {% elif subscription %}
+                        <span class="badge bg-secondary">Free Plan</span>
+                    {% endif %}
                 {% else %}
-                    <span class="badge bg-secondary">Free Plan</span>
+                    Добро пожаловать! Зарегистрируйтесь для полного доступа к планам.
                 {% endif %}
             </p>
         </div>
         <div class="col-md-4 text-end">
-            <button id="getPlanBtn" class="btn btn-primary btn-custom" 
-                    {% if not can_receive %}disabled{% endif %}>
-                <i class="fas fa-download"></i> 
-                {% if can_receive %}
-                    Получить план
-                {% else %}
-                    {% if subscription.plan_type.value == 'free' %}
-                        Лимит исчерпан
+            {% if user %}
+                <button id="getPlanBtn" class="btn btn-primary btn-custom" 
+                        {% if not can_receive %}disabled{% endif %}>
+                    <i class="fas fa-download"></i> 
+                    {% if can_receive %}
+                        Получить план
                     {% else %}
-                        Подписка истекла
+                        {% if subscription and subscription.plan_type.value == 'free' %}
+                            Лимит исчерпан
+                        {% else %}
+                            Подписка истекла
+                        {% endif %}
                     {% endif %}
-                {% endif %}
-            </button>
+                </button>
+            {% else %}
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-custom">
+                    <i class="fas fa-user-plus"></i> Регистрация
+                </a>
+            {% endif %}
         </div>
     </div>
     
@@ -85,10 +95,10 @@
                 <!-- Здесь будет отображаться полученный план -->
             </div>
             
-            {% if not can_receive %}
+            {% if user and not can_receive %}
                 <div class="alert alert-warning" role="alert">
                     <i class="fas fa-exclamation-triangle"></i>
-                    {% if subscription.plan_type.value == 'free' %}
+                    {% if subscription and subscription.plan_type.value == 'free' %}
                         <strong>Дневной лимит исчерпан!</strong> 
                         Вы получили максимум 3 плана сегодня. 
                         <a href="{{ url_for('upgrade_to_pro') }}" class="alert-link">Обновитесь до Pro</a> 
@@ -98,6 +108,14 @@
                         <a href="{{ url_for('subscription') }}" class="alert-link">Продлите подписку</a> 
                         для продолжения получения планов.
                     {% endif %}
+                </div>
+            {% elif not user %}
+                <div class="alert alert-info" role="alert">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Гостевой режим!</strong> 
+                    Свежие планы скрыты. 
+                    <a href="{{ url_for('register') }}" class="alert-link">Зарегистрируйтесь</a> 
+                    для полного доступа.
                 </div>
             {% endif %}
         </div>
@@ -118,7 +136,10 @@
                             {% for plan in recent_plans %}
                                 <div class="col-lg-6 col-12 mb-4">
                                     <!-- Красивая карточка плана -->
-                                    <div class="plan-card {{ 'long' if plan.direction == 'Long' else 'short' }} {% if plan.get('is_blurred') %}blurred-plan{% endif %}">
+                                    <div class="plan-card {{ 'long' if plan.direction == 'Long' else 'short' }} {% if plan.get('is_blurred') %}blurred-plan{% endif %}"
+                                         data-blurred="{{ plan.get('is_blurred', False) }}" 
+                                         data-user="{{ 'true' if user else 'false' }}"
+                                         data-guest="{{ 'true' if is_guest else 'false' }}">
                                         <!-- Заголовок с символом и направлением -->
                                         <div class="plan-header">
                                             <div class="d-flex justify-content-between align-items-center">
@@ -705,9 +726,28 @@ function handleCopilotKeyPress(event) {
         sendCopilotMessage();
     }
 }
+
+// === DEBUG BLUR LOGIC ===
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🔍 DEBUG: Checking blur logic');
+    const planCards = document.querySelectorAll('.plan-card');
+    planCards.forEach((card, index) => {
+        const isBlurred = card.dataset.blurred;
+        const hasUser = card.dataset.user;
+        const isGuest = card.dataset.guest;
+        console.log(`Plan ${index + 1}:`, {
+            isBlurred: isBlurred,
+            hasUser: hasUser,
+            isGuest: isGuest,
+            hasBlurredClass: card.classList.contains('blurred-plan')
+        });
+    });
+});
 </script>
 <script>
-document.getElementById('getPlanBtn').addEventListener('click', async function() {
+const getPlanBtn = document.getElementById('getPlanBtn');
+if (getPlanBtn) {
+    getPlanBtn.addEventListener('click', async function() {
     const btn = this;
     const originalText = btn.innerHTML;
     
