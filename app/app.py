@@ -576,8 +576,10 @@ def trade_plan(symbol):
         # Сохраняем в SQLite
         try:
             save_trade_plan(result_with_id)
-        except Exception:
-            pass
+            print(f"✅ Saved trade plan: {symbol} {predicted_direction}")
+        except Exception as e:
+            print(f"❌ Failed to save trade plan: {e}")
+            # НЕ игнорируем ошибку!
         enqueue_trade_plan(result_with_id)
         return jsonify({"status": "success", "data": result_with_id})
     except Exception as e:
