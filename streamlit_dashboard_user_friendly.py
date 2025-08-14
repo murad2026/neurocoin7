@@ -107,9 +107,15 @@ def get_risk_color(rr_value):
 
 def check_access():
     """Проверяет права доступа к свежим планам"""
-    # Проверяем URL параметры
-    query_params = st.query_params
-    access_key = query_params.get("key", "")
+    # Проверяем URL параметры (используем совместимый метод)
+    try:
+        # Попробуем новый способ (Streamlit 1.28+)
+        query_params = st.query_params
+        access_key = query_params.get("key", "")
+    except AttributeError:
+        # Fallback для старых версий Streamlit
+        query_params = st.experimental_get_query_params()
+        access_key = query_params.get("key", [""])[0]
     
     # Простой access key для авторизованных пользователей
     if access_key == "neurocoin_pro_2024":
@@ -139,7 +145,11 @@ def show_access_form():
             if access_key == "neurocoin_pro_2024":
                 st.session_state.authenticated = True
                 st.success("✅ Доступ получен! Обновляем данные...")
-                st.rerun()
+                # Совместимый способ перезапуска
+                try:
+                    st.rerun()
+                except AttributeError:
+                    st.experimental_rerun()
             else:
                 st.error("❌ Неверный ключ доступа")
 
@@ -218,7 +228,11 @@ def main():
     with col2:
         if st.button("🔄 Обновить данные", use_container_width=True):
             load_data.clear()
-            st.rerun()
+            # Совместимый способ перезапуска
+            try:
+                st.rerun()
+            except AttributeError:
+                st.experimental_rerun()
     
     # Показываем форму доступа если нужно
     if not has_access:
