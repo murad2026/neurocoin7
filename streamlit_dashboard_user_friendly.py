@@ -157,9 +157,28 @@ def main():
     # Проверяем права доступа
     has_access = check_access()
     
-    # CSS для мобильной адаптации (Apple/Google стиль)
+    # CSS для единого спокойного дизайна (как на главном сайте)
     st.markdown("""
     <style>
+        /* Основная цветовая схема - спокойная сине-серая (как на главном сайте) */
+        :root {
+            --primary-color: #667eea;
+            --primary-dark: #5a67d8;
+            --secondary-color: #64748b;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --background-light: #f8fafc;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --white: #ffffff;
+        }
+        
+        /* Убираем яркие цвета Streamlit по умолчанию */
+        .stApp {
+            background-color: var(--background-light);
+        }
+        
         /* Мобильная адаптация */
         @media (max-width: 768px) {
             .main .block-container {
@@ -170,48 +189,85 @@ def main():
             h3 { font-size: 1rem !important; }
         }
         
-        /* Apple/Google стиль кнопок */
+        /* Спокойные кнопки (без градиентов) */
         .stButton button {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border: none;
-            border-radius: 12px;
-            color: white;
-            font-weight: 600;
-            min-height: 44px; /* Touch-friendly размер */
-            transition: all 0.3s ease;
+            background: var(--primary-color) !important;
+            border: none !important;
+            border-radius: 8px !important;
+            color: white !important;
+            font-weight: 500 !important;
+            min-height: 44px !important;
+            transition: all 0.2s ease !important;
+            box-shadow: none !important;
         }
         
         .stButton button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+            background: var(--primary-dark) !important;
+            transform: none !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
         }
         
-        /* Material Design карточки */
-        .plan-card {
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-            padding: 1rem;
-            margin: 0.5rem 0;
-            border-left: 4px solid #667eea;
+        /* Классические карточки */
+        .stMetric {
+            background: var(--white) !important;
+            border: 1px solid var(--border-color) !important;
+            border-radius: 8px !important;
+            padding: 1rem !important;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05) !important;
         }
         
-        /* Цветовые индикаторы */
-        .long-indicator { color: #4CAF50; font-weight: bold; }
-        .short-indicator { color: #f44336; font-weight: bold; }
+        /* Спокойные цветовые индикаторы */
+        .long-indicator { 
+            color: var(--success-color) !important; 
+            font-weight: 600 !important; 
+        }
+        
+        .short-indicator { 
+            color: var(--danger-color) !important; 
+            font-weight: 600 !important; 
+        }
+        
+        /* Классические теги */
         .price-tag { 
-            background: #f5f5f5; 
-            padding: 0.2rem 0.5rem; 
-            border-radius: 8px; 
-            font-family: monospace;
-            font-weight: bold;
+            background: var(--background-light) !important;
+            border: 1px solid var(--border-color) !important;
+            color: var(--text-dark) !important;
+            padding: 0.25rem 0.75rem !important;
+            border-radius: 6px !important;
+            font-family: 'SF Mono', 'Monaco', monospace !important;
+            font-weight: 500 !important;
+            font-size: 0.875rem !important;
+        }
+        
+        /* Единообразные заголовки */
+        h1, h2, h3, h4, h5, h6 {
+            color: var(--text-dark) !important;
+            font-weight: 600 !important;
+        }
+        
+        /* Приглушенный текст */
+        .stMarkdown p {
+            color: var(--text-muted) !important;
+        }
+        
+        /* Спокойные алерты */
+        .stAlert {
+            border-radius: 8px !important;
+            border: 1px solid var(--border-color) !important;
+        }
+        
+        /* Убираем яркие акценты */
+        .stPlotlyChart {
+            background: var(--white) !important;
+            border-radius: 8px !important;
+            border: 1px solid var(--border-color) !important;
         }
     </style>
     """, unsafe_allow_html=True)
     
     # Заголовок с мобильной адаптацией и индикатором режима
     access_badge = "🔓 Pro Access" if has_access else "🔒 Guest Mode"
-    badge_color = "#10b981" if has_access else "#f59e0b"
+    badge_color = "#10b981" if has_access else "#64748b"  # Спокойные цвета
     
     st.markdown(f"""
     <div style='text-align: center; margin-bottom: 1.5rem;'>
@@ -319,7 +375,7 @@ def main():
     # Отображаем планы как карточки (мобильная адаптация)
     for idx, plan in recent_plans.iterrows():
         direction_class = "long-indicator" if plan['direction'] == "Long" else "short-indicator"
-        direction_emoji = "🟢 LONG" if plan['direction'] == "Long" else "🔴 SHORT"
+        direction_emoji = "📈 LONG" if plan['direction'] == "Long" else "📉 SHORT"  # Спокойные иконки
         
         with st.container():
             st.markdown("---")
@@ -407,7 +463,7 @@ def main():
                 y=completed['cumulative_r'],
                 mode='lines+markers',
                 name='Накопительная прибыль (R)',
-                line=dict(color='#00D4AA', width=3),
+                line=dict(color='#667eea', width=3),  # Спокойный синий
                 marker=dict(size=8)
             ))
             
