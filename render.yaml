@@ -37,12 +37,12 @@ services:
       - key: FEATURE_USE_EVENTS
         value: "1"
 
-  # Streamlit Dashboard
+  # Streamlit Dashboard (User-Friendly)
   - type: web
     name: neurocoin-dashboard
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: python start_streamlit.py
+    startCommand: streamlit run streamlit_dashboard_user_friendly.py --server.port $PORT --server.address 0.0.0.0
     envVars:
       - key: PORT
         value: "8501"
