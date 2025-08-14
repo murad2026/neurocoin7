@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}Крипто-оплата Pro - NeuroCoin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="text-center mb-4">
+                <h1 class="display-6 fw-bold">
+                    <i class="fas fa-coins text-warning"></i> Крипто-оплата Pro
+                </h1>
+                <p class="lead text-muted">Оплатите USDT на TRON сети для активации Pro подписки</p>
+            </div>
+            
+            <!-- Информация о платеже -->
+            <div class="card card-custom mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle"></i> Детали платежа
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Сумма:</strong> <span class="text-success">{{ payment.amount_usdt }} USDT</span></p>
+                            <p><strong>Сеть:</strong> TRON (TRC-20)</p>
+                            <p><strong>ID платежа:</strong> <code>{{ payment.id }}</code></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Создан:</strong> {{ payment.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+                            <p><strong>Истекает:</strong> {{ payment.expires_at.strftime('%d.%m.%Y %H:%M') }}</p>
+                            <p><strong>Статус:</strong> 
+                                <span class="badge bg-warning">{{ payment.status.value }}</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Адрес для оплаты -->
+            <div class="card card-custom mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-wallet"></i> Отправьте USDT на этот адрес
+                    </h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <div id="qrcode" class="d-flex justify-content-center mb-3"></div>
+                        <div class="alert alert-info">
+                            <strong>Важно:</strong> Отправляйте только USDT на сети TRON (TRC-20)!
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Адрес кошелька:</strong></label>
+                        <div class="input-group">
+                            <input type="text" class="form-control form-control-lg text-center" 
+                                   id="walletAddress" value="{{ payment.wallet_address }}" readonly>
+                            <button class="btn btn-outline-primary" onclick="copyAddress()">
+                                <i class="fas fa-copy"></i> Копировать
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <div class="border rounded p-3">
+                                <strong>Сумма</strong><br>
+                                <span class="text-success h5">{{ payment.amount_usdt }} USDT</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border rounded p-3">
+                                <strong>Сеть</strong><br>
+                                <span class="text-primary h5">TRON (TRC-20)</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border rounded p-3">
+                                <strong>Комиссия</strong><br>
+                                <span class="text-info h5">~1 TRX</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Подтверждение платежа -->
+            <div class="card card-custom mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-check-circle"></i> Подтверждение платежа
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-3">
+                        После отправки USDT введите хеш транзакции (TX Hash) для мгновенной активации Pro подписки:
+                    </p>
+                    
+                    <form method="POST" action="{{ url_for('confirm_payment', payment_id=payment.id) }}">
+                        <div class="mb-3">
+                            <label for="tx_hash" class="form-label">
+                                <strong>Хеш транзакции (TX Hash):</strong>
+                            </label>
+                            <input type="text" class="form-control form-control-lg" id="tx_hash" name="tx_hash" 
+                                   placeholder="Например: 7d4c9c4f8b2a1e5d..." required>
+                            <div class="form-text">
+                                Найти TX Hash можно в вашем кошельке или на 
+                                <a href="https://tronscan.org" target="_blank">tronscan.org</a>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-success btn-lg w-100">
+                            <i class="fas fa-check"></i> Подтвердить платеж
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Инструкции -->
+            <div class="card card-custom">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-question-circle"></i> Как оплатить?
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-mobile-alt text-primary"></i> Через мобильный кошелек:</h6>
+                            <ol class="small">
+                                <li>Откройте TronLink, Trust Wallet или другой TRON кошелек</li>
+                                <li>Выберите "Отправить" → "USDT"</li>
+                                <li>Отсканируйте QR-код или скопируйте адрес</li>
+                                <li>Введите сумму: <strong>{{ payment.amount_usdt }} USDT</strong></li>
+                                <li>Подтвердите транзакцию</li>
+                            </ol>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-desktop text-success"></i> Через биржу:</h6>
+                            <ol class="small">
+                                <li>Войдите в Binance, OKX или другую биржу</li>
+                                <li>Перейдите в "Вывод" → "USDT"</li>
+                                <li>Выберите сеть: <strong>TRON (TRC-20)</strong></li>
+                                <li>Вставьте адрес кошелька</li>
+                                <li>Введите сумму: <strong>{{ payment.amount_usdt }} USDT</strong></li>
+                                <li>Подтвердите вывод</li>
+                            </ol>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-warning mt-3">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Внимание:</strong> Обязательно используйте сеть TRON (TRC-20)! 
+                        Отправка через другие сети приведет к потере средств.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Поддержка -->
+            <div class="text-center mt-4">
+                <p class="text-muted">
+                    Возникли проблемы? <a href="mailto:support@neurocoin.ai">Напишите нам</a>
+                </p>
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="{{ url_for('subscription') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Назад
+                    </a>
+                    <button onclick="checkPaymentStatus()" class="btn btn-outline-primary">
+                        <i class="fas fa-refresh"></i> Проверить статус
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- QR Code Generator -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script>
+// Генерируем QR-код
+document.addEventListener('DOMContentLoaded', function() {
+    const walletAddress = '{{ payment.wallet_address }}';
+    const amount = {{ payment.amount_usdt }};
+    
+    // TRON URI format
+    const qrData = `tron:${walletAddress}?amount=${amount}&token=USDT`;
+    
+    QRCode.toCanvas(document.getElementById('qrcode'), qrData, {
+        width: 200,
+        margin: 2,
+        color: {
+            dark: '#000000',
+            light: '#FFFFFF'
+        }
+    }, function (error) {
+        if (error) {
+            console.error(error);
+            document.getElementById('qrcode').innerHTML = '<p class="text-muted">QR-код недоступен</p>';
+        }
+    });
+});
+
+// Копирование адреса
+function copyAddress() {
+    const addressInput = document.getElementById('walletAddress');
+    addressInput.select();
+    document.execCommand('copy');
+    
+    // Показываем уведомление
+    const btn = event.target.closest('button');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-check"></i> Скопировано!';
+    btn.classList.remove('btn-outline-primary');
+    btn.classList.add('btn-success');
+    
+    setTimeout(() => {
+        btn.innerHTML = originalText;
+        btn.classList.remove('btn-success');
+        btn.classList.add('btn-outline-primary');
+    }, 2000);
+}
+
+// Проверка статуса платежа
+async function checkPaymentStatus() {
+    try {
+        const response = await fetch('/payment-status/{{ payment.id }}');
+        const data = await response.json();
+        
+        if (data.status === 'confirmed') {
+            alert('✅ Платеж подтвержден! Pro подписка активирована!');
+            window.location.href = '/dashboard';
+        } else if (data.status === 'expired') {
+            alert('⏰ Платеж истек. Создайте новый платеж.');
+            window.location.href = '/upgrade-to-pro';
+        } else {
+            alert('⏳ Платеж еще обрабатывается. Проверьте позже или введите TX Hash вручную.');
+        }
+    } catch (error) {
+        alert('Ошибка проверки статуса. Попробуйте позже.');
+    }
+}
+
+// Автопроверка каждые 30 секунд
+setInterval(checkPaymentStatus, 30000);
+</script>
+{% endblock %}

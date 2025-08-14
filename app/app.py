@@ -393,6 +393,46 @@ def health():
         }
     })
 
+@app.route('/api/recent_plans')
+def recent_plans():
+    """Получить последние торговые планы для веб-интерфейса"""
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        
+        cursor = conn.execute("""
+            SELECT symbol, direction, entry_price, stop_loss, take_profit_1, 
+                   rr1, created_at, outcome
+            FROM trade_plans 
+            ORDER BY created_at DESC 
+            LIMIT 10
+        """)
+        
+        plans = []
+        for row in cursor.fetchall():
+            plans.append({
+                'symbol': row['symbol'],
+                'direction': row['direction'],
+                'entry_price': float(row['entry_price']),
+                'stop_loss': float(row['stop_loss']),
+                'take_profit_1': float(row['take_profit_1']),
+                'rr1': float(row['rr1']),
+                'created_at': row['created_at'],
+                'outcome': row['outcome']
+            })
+        
+        conn.close()
+        
+        return jsonify({
+            'status': 'success',
+            'plans': plans
+        })
+    except Exception as e:
+        return jsonify({
+            'status': 'error',
+            'message': str(e)
+        }), 500
+
 @app.route('/predict/<symbol>')
 def predict(symbol):
     try:

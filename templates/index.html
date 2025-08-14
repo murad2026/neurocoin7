@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="gradient-bg text-white py-5">
+    <div class="container py-5">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">
+                    <i class="fas fa-brain"></i> NeuroCoin
+                </h1>
+                <h2 class="h3 mb-4">AI-Powered Crypto Trading Assistant</h2>
+                <p class="lead mb-4">
+                    Получайте точные торговые планы на основе машинного обучения, 
+                    анализа настроений рынка и on-chain метрик.
+                </p>
+                <div class="d-flex gap-3">
+                    <a href="{{ url_for('register') }}" class="btn btn-light btn-custom">
+                        <i class="fas fa-rocket"></i> Начать бесплатно
+                    </a>
+                    <a href="https://neurocoin-dashboard.onrender.com" target="_blank" class="btn btn-outline-light btn-custom">
+                        <i class="fas fa-chart-line"></i> Посмотреть результаты
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <div class="card card-custom bg-white text-dark p-4">
+                    <h5 class="card-title">📊 Текущая производительность</h5>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <h3 class="text-success">42%</h3>
+                            <small>Win Rate</small>
+                        </div>
+                        <div class="col-4">
+                            <h3 class="text-primary">+0.3R</h3>
+                            <small>Avg Return</small>
+                        </div>
+                        <div class="col-4">
+                            <h3 class="text-info">24/7</h3>
+                            <small>Мониторинг</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="display-5 fw-bold">Что вы получаете</h2>
+            <p class="lead text-muted">Комплексный анализ для успешной торговли</p>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card card-custom h-100 text-center p-4">
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <i class="fas fa-robot fa-3x text-primary"></i>
+                        </div>
+                        <h5 class="card-title">AI Торговые Планы</h5>
+                        <p class="card-text">
+                            Точные планы с входом, стоп-лоссом, тейк-профитом 
+                            и расчетом позиции на основе ATR и ML моделей.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card card-custom h-100 text-center p-4">
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <i class="fas fa-chart-line fa-3x text-success"></i>
+                        </div>
+                        <h5 class="card-title">Анализ Настроений</h5>
+                        <p class="card-text">
+                            Мониторинг новостей, социальных сетей и 
+                            on-chain метрик для определения настроения рынка.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card card-custom h-100 text-center p-4">
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <i class="fas fa-shield-alt fa-3x text-warning"></i>
+                        </div>
+                        <h5 class="card-title">Риск-Менеджмент</h5>
+                        <p class="card-text">
+                            Автоматический расчет размера позиции, 
+                            Risk/Reward соотношения и защита капитала.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Pricing Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="display-5 fw-bold">Выберите план</h2>
+            <p class="lead text-muted">Начните бесплатно или получите полный доступ</p>
+        </div>
+        
+        <div class="row justify-content-center">
+            <div class="col-md-5">
+                <div class="card card-custom text-center p-4">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-star text-warning"></i> Free
+                        </h5>
+                        <h2 class="text-primary">$0<small class="text-muted">/месяц</small></h2>
+                        <ul class="list-unstyled my-4">
+                            <li class="mb-2"><i class="fas fa-check text-success"></i> 3 торговых плана в день</li>
+                            <li class="mb-2"><i class="fas fa-check text-success"></i> Базовая аналитика</li>
+                            <li class="mb-2"><i class="fas fa-check text-success"></i> Telegram уведомления</li>
+                            <li class="mb-2"><i class="fas fa-times text-danger"></i> Приоритетная поддержка</li>
+                        </ul>
+                        <a href="{{ url_for('register') }}" class="btn btn-outline-primary btn-custom">
+                            Начать бесплатно
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-5">
+                <div class="card card-custom text-center p-4 border-primary">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-crown text-warning"></i> Pro
+                            <span class="badge bg-primary ms-2">Популярный</span>
+                        </h5>
+                        <h2 class="text-primary">$19<small class="text-muted">/месяц</small></h2>
+                        <ul class="list-unstyled my-4">
+                            <li class="mb-2"><i class="fas fa-check text-success"></i> Безлимитные торговые планы</li>
+                            <li class="mb-2"><i class="fas fa-check text-success"></i> Расширенная аналитика</li>
+                            <li class="mb-2"><i class="fas fa-check text-success"></i> Приоритетные уведомления</li>
+                            <li class="mb-2"><i class="fas fa-check text-success"></i> 24/7 поддержка</li>
+                        </ul>
+                        <a href="{{ url_for('register') }}" class="btn btn-primary btn-custom">
+                            Обновиться до Pro
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="gradient-bg text-white py-5">
+    <div class="container text-center">
+        <h2 class="display-5 fw-bold mb-4">Готовы начать?</h2>
+        <p class="lead mb-4">
+            Присоединяйтесь к сотням трейдеров, которые уже используют NeuroCoin 
+            для улучшения своих торговых результатов.
+        </p>
+        <a href="{{ url_for('register') }}" class="btn btn-light btn-custom btn-lg">
+            <i class="fas fa-rocket"></i> Создать аккаунт бесплатно
+        </a>
+    </div>
+</section>
+{% endblock %}

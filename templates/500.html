@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Ошибка сервера - NeuroCoin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <div class="mb-4">
+                <i class="fas fa-exclamation-triangle fa-5x text-warning mb-3"></i>
+                <h1 class="display-1 fw-bold text-danger">500</h1>
+                <h2 class="mb-3">Внутренняя ошибка сервера</h2>
+                <p class="lead text-muted mb-4">
+                    Произошла неожиданная ошибка на сервере. 
+                    Мы уже работаем над её устранением.
+                </p>
+            </div>
+            
+            <div class="card card-custom mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-tools text-primary"></i> Что можно попробовать:
+                    </h5>
+                    <ul class="list-unstyled text-start">
+                        <li class="mb-2"><i class="fas fa-refresh text-success"></i> Обновить страницу</li>
+                        <li class="mb-2"><i class="fas fa-clock text-info"></i> Подождать несколько минут</li>
+                        <li class="mb-2"><i class="fas fa-home text-primary"></i> Вернуться на главную страницу</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-center gap-3">
+                <button onclick="window.location.reload()" class="btn btn-success btn-custom">
+                    <i class="fas fa-refresh"></i> Обновить
+                </button>
+                <a href="{{ url_for('index') }}" class="btn btn-primary btn-custom">
+                    <i class="fas fa-home"></i> На главную
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

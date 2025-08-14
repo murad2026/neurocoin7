@@ -10,3 +10,4 @@ vaderSentiment==3.3.2
 python-telegram-bot==20.7
 nest-asyncio==1.5.8
 plotly==5.17.0
+stripe==7.8.0

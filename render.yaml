@@ -47,6 +47,22 @@ services:
       - key: PORT
         value: "8501"
 
+  # Web Application with Crypto Payments
+  - type: web
+    name: neurocoin-webapp
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python web_app.py
+    envVars:
+      - key: PORT
+        generateValue: true
+      - key: FLASK_SECRET_KEY
+        sync: false
+      - key: TRON_BUSINESS_WALLET
+        value: "T9yfPyhiiFpLMZVSZoxPqTuQN4iWGVR31Q"
+      - key: API_BASE_URL
+        value: "https://neurocoin-api.onrender.com"
+
   # Telegram Queue Worker
   - type: worker
     name: neurocoin-telegram

@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}Обновиться до Pro - NeuroCoin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="text-center mb-5">
+                <h1 class="display-5 fw-bold">
+                    <i class="fas fa-crown text-warning"></i> Обновиться до Pro
+                </h1>
+                <p class="lead text-muted">Получите полный доступ к торговым планам NeuroCoin</p>
+            </div>
+            
+            <!-- Сравнение планов -->
+            <div class="row mb-5">
+                <div class="col-md-6">
+                    <div class="card card-custom h-100 text-center">
+                        <div class="card-body p-4">
+                            <h5 class="card-title">
+                                <i class="fas fa-star text-secondary"></i> Free Plan
+                            </h5>
+                            <h2 class="text-muted mb-3">$0<small>/месяц</small></h2>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><i class="fas fa-check text-success"></i> 3 плана в день</li>
+                                <li class="mb-2"><i class="fas fa-check text-success"></i> Базовая аналитика</li>
+                                <li class="mb-2"><i class="fas fa-times text-danger"></i> Приоритетная поддержка</li>
+                                <li class="mb-2"><i class="fas fa-times text-danger"></i> Расширенные метрики</li>
+                            </ul>
+                            <p class="text-muted small">Ваш текущий план</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card card-custom h-100 text-center border-warning">
+                        <div class="card-body p-4">
+                            <h5 class="card-title">
+                                <i class="fas fa-crown text-warning"></i> Pro Plan
+                                <span class="badge bg-warning text-dark ms-2">Популярный</span>
+                            </h5>
+                            <h2 class="text-primary mb-3">$19<small class="text-muted">/месяц</small></h2>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><i class="fas fa-check text-success"></i> Безлимитные планы</li>
+                                <li class="mb-2"><i class="fas fa-check text-success"></i> Полная аналитика</li>
+                                <li class="mb-2"><i class="fas fa-check text-success"></i> Приоритетная поддержка 24/7</li>
+                                <li class="mb-2"><i class="fas fa-check text-success"></i> Расширенные метрики</li>
+                            </ul>
+                            <div class="d-grid gap-2">
+                                <a href="{{ url_for('crypto_payment') }}" class="btn btn-warning btn-custom btn-lg">
+                                    <i class="fas fa-coins"></i> Оплатить криптой (USDT)
+                                </a>
+                                <button id="upgradeBtn" class="btn btn-outline-warning btn-custom">
+                                    <i class="fas fa-credit-card"></i> Банковская карта (скоро)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Преимущества Pro -->
+            <div class="card card-custom mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-star"></i> Что вы получите с Pro
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-start mb-3">
+                                <i class="fas fa-infinity fa-2x text-primary me-3"></i>
+                                <div>
+                                    <h6 class="mb-1">Безлимитные торговые планы</h6>
+                                    <p class="text-muted small mb-0">
+                                        Получайте столько планов, сколько нужно для вашей торговой стратегии
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-start mb-3">
+                                <i class="fas fa-chart-line fa-2x text-success me-3"></i>
+                                <div>
+                                    <h6 class="mb-1">Расширенная аналитика</h6>
+                                    <p class="text-muted small mb-0">
+                                        Подробная статистика производительности и персональные метрики
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-start mb-3">
+                                <i class="fas fa-headset fa-2x text-info me-3"></i>
+                                <div>
+                                    <h6 class="mb-1">Приоритетная поддержка</h6>
+                                    <p class="text-muted small mb-0">
+                                        Быстрые ответы на вопросы и персональная помощь 24/7
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-start mb-3">
+                                <i class="fas fa-bell fa-2x text-warning me-3"></i>
+                                <div>
+                                    <h6 class="mb-1">Приоритетные уведомления</h6>
+                                    <p class="text-muted small mb-0">
+                                        Получайте новые планы первыми через Telegram
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Безопасность платежей -->
+            <div class="card card-custom">
+                <div class="card-body text-center">
+                    <h6 class="mb-3">
+                        <i class="fas fa-shield-alt text-success"></i> Безопасные платежи
+                    </h6>
+                    <p class="text-muted small mb-3">
+                        Все платежи обрабатываются через Stripe - ведущую платформу для онлайн-платежей. 
+                        Ваши данные защищены 256-битным SSL шифрованием.
+                    </p>
+                    <div class="d-flex justify-content-center gap-3">
+                        <i class="fab fa-cc-visa fa-2x text-muted"></i>
+                        <i class="fab fa-cc-mastercard fa-2x text-muted"></i>
+                        <i class="fab fa-cc-amex fa-2x text-muted"></i>
+                        <i class="fab fa-cc-paypal fa-2x text-muted"></i>
+                    </div>
+                    <p class="text-muted small mt-2 mb-0">
+                        Отмена в любое время • Возврат средств в течение 7 дней
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stripe Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-crown text-warning"></i> Обновление до Pro
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <h4>$19.00 / месяц</h4>
+                    <p class="text-muted">Безлимитные торговые планы</p>
+                </div>
+                
+                <div id="payment-element">
+                    <!-- Stripe Elements будет вставлен сюда -->
+                </div>
+                
+                <div id="payment-message" class="d-none alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Отмена
+                </button>
+                <button id="submit-payment" class="btn btn-warning">
+                    <i class="fas fa-credit-card"></i> Оплатить $19
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Stripe JS -->
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+// Пока что просто показываем сообщение
+document.getElementById('upgradeBtn').addEventListener('click', function() {
+    alert('💳 Интеграция с платежной системой будет доступна в следующем обновлении!\n\n' +
+          'Пока что вы можете:\n' +
+          '• Использовать 3 бесплатных плана в день\n' +
+          '• Следить за результатами в Dashboard\n' +
+          '• Подключиться к Telegram боту');
+});
+
+// TODO: Реальная интеграция со Stripe
+/*
+const stripe = Stripe('{{ stripe_key }}');
+let elements;
+
+document.getElementById('upgradeBtn').addEventListener('click', function() {
+    document.getElementById('paymentModal').modal('show');
+    initializeStripe();
+});
+
+async function initializeStripe() {
+    const response = await fetch('/api/create-payment-intent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: 'pro' })
+    });
+    
+    const { client_secret } = await response.json();
+    
+    elements = stripe.elements({ clientSecret: client_secret });
+    const paymentElement = elements.create('payment');
+    paymentElement.mount('#payment-element');
+}
+
+document.getElementById('submit-payment').addEventListener('click', async function() {
+    const { error } = await stripe.confirmPayment({
+        elements,
+        confirmParams: {
+            return_url: window.location.origin + '/payment-success'
+        }
+    });
+    
+    if (error) {
+        showPaymentMessage(error.message, 'danger');
+    }
+});
+
+function showPaymentMessage(message, type) {
+    const messageElement = document.getElementById('payment-message');
+    messageElement.textContent = message;
+    messageElement.className = `alert alert-${type}`;
+    messageElement.classList.remove('d-none');
+}
+*/
+</script>
+{% endblock %}

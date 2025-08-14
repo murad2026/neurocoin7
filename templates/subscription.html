@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}Подписка - NeuroCoin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-8">
+            <h1 class="display-6 fw-bold mb-4">
+                <i class="fas fa-crown text-warning"></i> Управление подпиской
+            </h1>
+            
+            <!-- Текущая подписка -->
+            <div class="card card-custom mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Текущая подписка</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h4 class="mb-2">
+                                {% if subscription.plan_type.value == 'pro' %}
+                                    <i class="fas fa-crown text-warning"></i> Pro Plan
+                                {% else %}
+                                    <i class="fas fa-star text-secondary"></i> Free Plan
+                                {% endif %}
+                            </h4>
+                            <p class="text-muted mb-2">
+                                {% if subscription.plan_type.value == 'pro' %}
+                                    Безлимитные торговые планы и приоритетная поддержка
+                                {% else %}
+                                    3 торговых плана в день
+                                {% endif %}
+                            </p>
+                            {% if subscription.expires_at %}
+                                <p class="mb-0">
+                                    <strong>Истекает:</strong> 
+                                    {{ subscription.expires_at.strftime('%d.%m.%Y') }}
+                                    {% set days_left = (subscription.expires_at - subscription.created_at).days %}
+                                    {% if days_left > 0 %}
+                                        <span class="badge bg-success">{{ days_left }} дней осталось</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Истекла</span>
+                                    {% endif %}
+                                </p>
+                            {% else %}
+                                <p class="mb-0">
+                                    <span class="badge bg-info">Бессрочная</span>
+                                </p>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4 text-end">
+                            {% if subscription.plan_type.value == 'free' %}
+                                <a href="{{ url_for('upgrade_to_pro') }}" class="btn btn-warning btn-custom">
+                                    <i class="fas fa-arrow-up"></i> Обновиться до Pro
+                                </a>
+                            {% else %}
+                                <button class="btn btn-success btn-custom" disabled>
+                                    <i class="fas fa-check"></i> Pro активен
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Статистика использования -->
+            <div class="card card-custom mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar"></i> Статистика использования
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span>Планов получено сегодня:</span>
+                                <strong>
+                                    {% if subscription.plan_type.value == 'pro' %}
+                                        Безлимит
+                                    {% else %}
+                                        ? / 3
+                                    {% endif %}
+                                </strong>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span>Всего планов:</span>
+                                <strong>{{ stats.total_plans if stats else 0 }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span>За последние 7 дней:</span>
+                                <strong>{{ stats.recent_plans if stats else 0 }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span>Аккаунт создан:</span>
+                                <strong>{{ user.created_at.strftime('%d.%m.%Y') }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- История подписок -->
+            <div class="card card-custom">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history"></i> История подписок
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>План</th>
+                                    <th>Статус</th>
+                                    <th>Создана</th>
+                                    <th>Истекает</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        {% if subscription.plan_type.value == 'pro' %}
+                                            <span class="badge bg-warning">Pro</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Free</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if subscription.status.value == 'active' %}
+                                            <span class="badge bg-success">Активна</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">{{ subscription.status.value }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ subscription.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                                    <td>
+                                        {% if subscription.expires_at %}
+                                            {{ subscription.expires_at.strftime('%d.%m.%Y') }}
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Боковая панель -->
+        <div class="col-md-4">
+            <!-- Сравнение планов -->
+            <div class="card card-custom mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0">
+                        <i class="fas fa-balance-scale"></i> Сравнение планов
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th class="text-center">Free</th>
+                                    <th class="text-center">Pro</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Планов/день</td>
+                                    <td class="text-center">3</td>
+                                    <td class="text-center text-success">∞</td>
+                                </tr>
+                                <tr>
+                                    <td>Аналитика</td>
+                                    <td class="text-center">Базовая</td>
+                                    <td class="text-center text-success">Полная</td>
+                                </tr>
+                                <tr>
+                                    <td>Поддержка</td>
+                                    <td class="text-center">—</td>
+                                    <td class="text-center text-success">24/7</td>
+                                </tr>
+                                <tr>
+                                    <td>Цена</td>
+                                    <td class="text-center">$0</td>
+                                    <td class="text-center">$19/мес</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if subscription.plan_type.value == 'free' %}
+                        <a href="{{ url_for('upgrade_to_pro') }}" class="btn btn-warning btn-custom w-100">
+                            <i class="fas fa-arrow-up"></i> Обновиться сейчас
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Быстрые действия -->
+            <div class="card card-custom">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-bolt"></i> Быстрые действия
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-tachometer-alt"></i> К дашборду
+                        </a>
+                        <a href="https://neurocoin-dashboard.onrender.com" target="_blank" 
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-external-link-alt"></i> Статистика
+                        </a>
+                        <a href="https://t.me/neurocoin_bot" target="_blank" 
+                           class="btn btn-outline-info btn-sm">
+                            <i class="fab fa-telegram"></i> Telegram Bot
+                        </a>
+                        <hr>
+                        <button class="btn btn-outline-danger btn-sm" onclick="confirmDelete()">
+                            <i class="fas fa-user-times"></i> Удалить аккаунт
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmDelete() {
+    if (confirm('Вы уверены, что хотите удалить аккаунт? Это действие необратимо.')) {
+        alert('Функция удаления аккаунта будет доступна в следующем обновлении.');
+    }
+}
+</script>
+{% endblock %}

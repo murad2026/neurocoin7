@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block title %}Дашборд - NeuroCoin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Заголовок и приветствие -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="display-6 fw-bold">
+                <i class="fas fa-tachometer-alt text-primary"></i> Дашборд
+            </h1>
+            <p class="lead text-muted">
+                Добро пожаловать, {{ user.email }}! 
+                {% if subscription.plan_type.value == 'pro' %}
+                    <span class="badge bg-warning text-dark">
+                        <i class="fas fa-crown"></i> Pro Member
+                    </span>
+                {% else %}
+                    <span class="badge bg-secondary">Free Plan</span>
+                {% endif %}
+            </p>
+        </div>
+        <div class="col-md-4 text-end">
+            <button id="getPlanBtn" class="btn btn-primary btn-custom" 
+                    {% if not can_receive %}disabled{% endif %}>
+                <i class="fas fa-download"></i> 
+                {% if can_receive %}
+                    Получить план
+                {% else %}
+                    {% if subscription.plan_type.value == 'free' %}
+                        Лимит исчерпан
+                    {% else %}
+                        Подписка истекла
+                    {% endif %}
+                {% endif %}
+            </button>
+        </div>
+    </div>
+    
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <h3 class="mb-1">{{ stats.total_plans }}</h3>
+                <small>Всего планов</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <h3 class="mb-1">{{ stats.recent_plans }}</h3>
+                <small>За 7 дней</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <h3 class="mb-1">
+                    {% if subscription.plan_type.value == 'pro' %}
+                        ∞
+                    {% else %}
+                        3
+                    {% endif %}
+                </h3>
+                <small>Планов/день</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <h3 class="mb-1">
+                    {% if subscription.expires_at %}
+                        {{ (subscription.expires_at - subscription.created_at).days }}
+                    {% else %}
+                        ∞
+                    {% endif %}
+                </h3>
+                <small>Дней подписки</small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Получение плана -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div id="planContainer" class="d-none">
+                <!-- Здесь будет отображаться полученный план -->
+            </div>
+            
+            {% if not can_receive %}
+                <div class="alert alert-warning" role="alert">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    {% if subscription.plan_type.value == 'free' %}
+                        <strong>Дневной лимит исчерпан!</strong> 
+                        Вы получили максимум 3 плана сегодня. 
+                        <a href="{{ url_for('upgrade_to_pro') }}" class="alert-link">Обновитесь до Pro</a> 
+                        для безлимитного доступа.
+                    {% else %}
+                        <strong>Подписка истекла!</strong> 
+                        <a href="{{ url_for('subscription') }}" class="alert-link">Продлите подписку</a> 
+                        для продолжения получения планов.
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Последние планы -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card card-custom">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history"></i> Последние торговые планы
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_plans %}
+                        <div class="row">
+                            {% for plan in recent_plans %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="card border-start border-primary border-4">
+                                        <div class="card-body p-3">
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <h6 class="mb-0">
+                                                    <i class="fas fa-coins text-warning"></i> 
+                                                    {{ plan.symbol }}
+                                                </h6>
+                                                <span class="badge bg-{{ 'success' if plan.direction == 'Long' else 'danger' }}">
+                                                    {{ plan.direction }}
+                                                </span>
+                                            </div>
+                                            <div class="row small text-muted">
+                                                <div class="col-6">
+                                                    <strong>Entry:</strong> ${{ "%.4f"|format(plan.entry_price) }}
+                                                </div>
+                                                <div class="col-6">
+                                                    <strong>RR:</strong> {{ "%.1f"|format(plan.rr1) }}
+                                                </div>
+                                            </div>
+                                            <div class="row small text-muted">
+                                                <div class="col-6">
+                                                    <strong>SL:</strong> ${{ "%.4f"|format(plan.stop_loss) }}
+                                                </div>
+                                                <div class="col-6">
+                                                    <strong>TP:</strong> ${{ "%.4f"|format(plan.take_profit_1) }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div class="text-center">
+                            <a href="https://neurocoin-dashboard.onrender.com" target="_blank" 
+                               class="btn btn-outline-primary">
+                                <i class="fas fa-external-link-alt"></i> Посмотреть всю статистику
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">Планы пока не получены</h5>
+                            <p class="text-muted">Нажмите "Получить план" для получения первого торгового плана</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Быстрые действия -->
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card card-custom text-center">
+                <div class="card-body">
+                    <i class="fas fa-crown fa-3x text-warning mb-3"></i>
+                    <h5>Обновить до Pro</h5>
+                    <p class="text-muted">Безлимитные планы и приоритет</p>
+                    <a href="{{ url_for('upgrade_to_pro') }}" class="btn btn-warning btn-custom">
+                        Обновиться
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-custom text-center">
+                <div class="card-body">
+                    <i class="fab fa-telegram fa-3x text-info mb-3"></i>
+                    <h5>Telegram Bot</h5>
+                    <p class="text-muted">Получайте планы в мессенджере</p>
+                    <a href="https://t.me/neurocoin_bot" target="_blank" class="btn btn-info btn-custom">
+                        Подключить
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-custom text-center">
+                <div class="card-body">
+                    <i class="fas fa-cog fa-3x text-secondary mb-3"></i>
+                    <h5>Настройки</h5>
+                    <p class="text-muted">Управление аккаунтом</p>
+                    <a href="{{ url_for('subscription') }}" class="btn btn-secondary btn-custom">
+                        Настроить
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('getPlanBtn').addEventListener('click', async function() {
+    const btn = this;
+    const originalText = btn.innerHTML;
+    
+    // Показываем загрузку
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Получаем план...';
+    btn.disabled = true;
+    
+    try {
+        const response = await fetch('/api/get-plan');
+        const data = await response.json();
+        
+        if (data.success) {
+            // Отображаем план
+            displayPlan(data.plan);
+            btn.innerHTML = '<i class="fas fa-check"></i> План получен!';
+            
+            // Обновляем страницу через 2 секунды
+            setTimeout(() => {
+                window.location.reload();
+            }, 2000);
+        } else {
+            // Показываем ошибку
+            alert(data.message);
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    } catch (error) {
+        alert('Ошибка получения плана. Попробуйте позже.');
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
+});
+
+function displayPlan(plan) {
+    const container = document.getElementById('planContainer');
+    const directionClass = plan.direction === 'Long' ? 'success' : 'danger';
+    const directionIcon = plan.direction === 'Long' ? 'arrow-up' : 'arrow-down';
+    
+    container.innerHTML = `
+        <div class="plan-card">
+            <div class="row align-items-center">
+                <div class="col-md-3 text-center">
+                    <h3 class="mb-1">
+                        <i class="fas fa-coins"></i> ${plan.symbol}
+                    </h3>
+                    <span class="badge bg-light text-dark fs-6">
+                        <i class="fas fa-${directionIcon}"></i> ${plan.direction}
+                    </span>
+                </div>
+                <div class="col-md-9">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <strong>Entry Zone</strong><br>
+                            $${plan.entry_zone_low.toFixed(4)} - $${plan.entry_zone_high.toFixed(4)}
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Stop Loss</strong><br>
+                            $${plan.stop_loss.toFixed(4)}
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Take Profit</strong><br>
+                            $${plan.take_profit_1.toFixed(4)} (RR: ${plan.rr1.toFixed(1)})
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Position Size</strong><br>
+                            $${plan.position_size.toFixed(2)} (${plan.risk_percent}%)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    container.classList.remove('d-none');
+    container.scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+{% endblock %}
