@@ -393,6 +393,50 @@ def health():
         }
     })
 
+@app.route('/debug/proxy')
+def debug_proxy():
+    """Диагностика прокси для отладки на Render"""
+    proxy_info = {
+        "environment": {
+            "HTTP_PROXY": os.getenv('HTTP_PROXY', 'NOT_SET'),
+            "HTTPS_PROXY": os.getenv('HTTPS_PROXY', 'NOT_SET'),
+            "http_proxy": os.getenv('http_proxy', 'NOT_SET'),
+            "https_proxy": os.getenv('https_proxy', 'NOT_SET')
+        },
+        "proxies_config": {
+            "http": os.getenv('HTTP_PROXY'),
+            "https": os.getenv('HTTPS_PROXY')
+        }
+    }
+    
+    # Маскируем пароли
+    for key, value in proxy_info["environment"].items():
+        if value and value != 'NOT_SET' and '@' in str(value):
+            parts = str(value).split('@')
+            if '://' in parts[0]:
+                masked = parts[0].split('://')[0] + '://***:***@' + parts[1]
+                proxy_info["environment"][key] = masked
+    
+    # Тестируем доступ к Binance
+    try:
+        proxies_to_use = proxies if proxies.get('http') else None
+        response = requests.get("https://api.binance.com/api/v3/ping", 
+                              proxies=proxies_to_use, timeout=5)
+        proxy_info["binance_test"] = {
+            "status": response.status_code,
+            "using_proxy": bool(proxies_to_use),
+            "proxy_used": "configured" if proxies_to_use else "none"
+        }
+        if response.status_code != 200:
+            proxy_info["binance_test"]["error"] = response.text[:200]
+    except Exception as e:
+        proxy_info["binance_test"] = {
+            "error": str(e),
+            "using_proxy": bool(proxies.get('http'))
+        }
+    
+    return jsonify(proxy_info)
+
 @app.route('/api/recent_plans')
 def recent_plans():
     """Получить последние торговые планы для веб-интерфейса"""
