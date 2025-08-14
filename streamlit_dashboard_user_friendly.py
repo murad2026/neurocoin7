@@ -27,14 +27,25 @@ def get_conn() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     return conn
 
-@st.cache_data(ttl=60)
 def load_data(show_fresh_plans=False):
     """
     Загружает данные с ограничениями для гостей
     show_fresh_plans: True для авторизованных пользователей
     """
+    # Простой кэш с учетом параметра
+    cache_key = f"data_{show_fresh_plans}"
+    cache_time_key = f"data_time_{show_fresh_plans}"
+    
+    if cache_key in st.session_state and cache_time_key in st.session_state:
+        # Проверяем не устарел ли кэш (60 секунд)
+        if (datetime.now() - st.session_state[cache_time_key]).total_seconds() < 60:
+            return st.session_state[cache_key]
+    
     if not os.path.exists(DB_PATH):
-        return pd.DataFrame(), pd.DataFrame()
+        empty_data = (pd.DataFrame(), pd.DataFrame())
+        st.session_state[cache_key] = empty_data
+        st.session_state[cache_time_key] = datetime.now()
+        return empty_data
     
     conn = get_conn()
     
@@ -57,7 +68,12 @@ def load_data(show_fresh_plans=False):
     outcomes = pd.read_sql_query("SELECT * FROM outcomes", conn)
     conn.close()
     
-    return signals, outcomes
+    # Сохраняем в кэш
+    result = (signals, outcomes)
+    st.session_state[cache_key] = result
+    st.session_state[cache_time_key] = datetime.now()
+    
+    return result
 
 def time_ago(timestamp):
     """Конвертирует timestamp в читаемое время"""
@@ -283,7 +299,11 @@ def main():
     col1, col2, col3 = st.columns([1, 2, 1])
     with col2:
         if st.button("🔄 Обновить данные", use_container_width=True):
-            load_data.clear()
+            # Очищаем кэш для обоих режимов
+            for key in list(st.session_state.keys()):
+                if key.startswith('data_') or key.startswith('data_time_'):
+                    del st.session_state[key]
+            
             # Совместимый способ перезапуска
             try:
                 st.rerun()
