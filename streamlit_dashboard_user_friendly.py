@@ -49,14 +49,14 @@ def load_data(show_fresh_plans=False):
     
     conn = get_conn()
     
-    # Для гостей показываем только планы старше 2 часов (так как генерация каждый час)
+    # Для гостей показываем только планы старше 30 минут (так как генерация каждые 15 минут)
     if not show_fresh_plans:
-        hours_ago = int((datetime.now() - timedelta(hours=2)).timestamp())
+        minutes_ago = int((datetime.now() - timedelta(minutes=30)).timestamp())
         signals = pd.read_sql_query("""
             SELECT * FROM signals 
             WHERE type = 'trade_plan' AND created_at < ?
             ORDER BY created_at DESC
-        """, conn, params=(hours_ago,))
+        """, conn, params=(minutes_ago,))
     else:
         # Для авторизованных - все планы
         signals = pd.read_sql_query("""
@@ -145,7 +145,7 @@ def check_access():
 
 def show_access_form():
     """Показывает форму для получения доступа к свежим планам"""
-    st.warning("🔒 **Гостевой режим** - показаны только планы старше 2 часов")
+    st.warning("🔒 **Гостевой режим** - показаны только планы старше 30 минут")
     
     with st.expander("🔑 Получить доступ к свежим планам"):
         st.info("""
@@ -326,13 +326,13 @@ def main():
     
     # Показываем информацию о скрытых планах для гостей
     if not has_access:
-        # Подсчитываем скрытые планы (свежие, младше 2 часов)
+        # Подсчитываем скрытые планы (свежие, младше 30 минут)
         conn = get_conn()
-        hours_ago = int((datetime.now() - timedelta(hours=2)).timestamp())
+        minutes_ago = int((datetime.now() - timedelta(minutes=30)).timestamp())
         hidden_count = conn.execute("""
             SELECT COUNT(*) FROM signals 
             WHERE type = 'trade_plan' AND created_at >= ?
-        """, (hours_ago,)).fetchone()[0]
+        """, (minutes_ago,)).fetchone()[0]
         conn.close()
         
         if hidden_count > 0:
@@ -487,25 +487,25 @@ def main():
             
             with col1:
                 st.markdown(f"""
-                <div style='background: #f8fafc; border: 2px solid #667eea; border-radius: 12px; padding: 15px; text-align: center;'>
-                    <div style='font-size: 12px; color: #64748b; margin-bottom: 5px;'>🎯 ВХОД</div>
-                    <div style='font-size: 18px; font-weight: bold; color: #1e293b; font-family: monospace;'>{entry_price}</div>
+                <div style='background: #f8fafc; border: 1px solid #667eea; border-radius: 6px; padding: 8px; text-align: center;'>
+                    <div style='font-size: 10px; color: #64748b; margin-bottom: 2px;'>🎯 ВХОД</div>
+                    <div style='font-size: 14px; font-weight: bold; color: #1e293b; font-family: monospace;'>{entry_price}</div>
                 </div>
                 """, unsafe_allow_html=True)
             
             with col2:
                 st.markdown(f"""
-                <div style='background: #fef2f2; border: 2px solid #ef4444; border-radius: 12px; padding: 15px; text-align: center;'>
-                    <div style='font-size: 12px; color: #ef4444; margin-bottom: 5px;'>🛑 СТОП</div>
-                    <div style='font-size: 18px; font-weight: bold; color: #ef4444; font-family: monospace;'>{sl_price}</div>
+                <div style='background: #fef2f2; border: 1px solid #ef4444; border-radius: 6px; padding: 8px; text-align: center;'>
+                    <div style='font-size: 10px; color: #ef4444; margin-bottom: 2px;'>🛑 СТОП</div>
+                    <div style='font-size: 14px; font-weight: bold; color: #ef4444; font-family: monospace;'>{sl_price}</div>
                 </div>
                 """, unsafe_allow_html=True)
             
             with col3:
                 st.markdown(f"""
-                <div style='background: #f0fdf4; border: 2px solid #10b981; border-radius: 12px; padding: 15px; text-align: center;'>
-                    <div style='font-size: 12px; color: #10b981; margin-bottom: 5px;'>💎 ЦЕЛЬ</div>
-                    <div style='font-size: 20px; font-weight: bold; color: #10b981; font-family: monospace;'>{tp_price}</div>
+                <div style='background: #f0fdf4; border: 1px solid #10b981; border-radius: 6px; padding: 8px; text-align: center;'>
+                    <div style='font-size: 10px; color: #10b981; margin-bottom: 2px;'>💎 ЦЕЛЬ</div>
+                    <div style='font-size: 15px; font-weight: bold; color: #10b981; font-family: monospace;'>{tp_price}</div>
                 </div>
                 """, unsafe_allow_html=True)
             
@@ -544,15 +544,12 @@ def main():
                         quality_color = "#ef4444"
                         quality_text = "СЛАБЫЙ"
                     
-                    # Показатель успеха - крупно и заметно
+                    # Показатель успеха - компактно
                     st.markdown(f"""
-                    <div style='background: {quality_color}; color: white; padding: 15px; border-radius: 12px; text-align: center; margin: 10px 0;'>
-                        <div style='font-size: 24px; font-weight: bold; margin-bottom: 5px;'>
+                    <div style='background: {quality_color}; color: white; padding: 8px 12px; border-radius: 8px; text-align: center; margin: 5px 0; display: inline-block; width: 100%;'>
+                        <span style='font-size: 16px; font-weight: bold;'>
                             {quality_emoji} {success_pct:.0f}% {quality_text}
-                        </div>
-                        <div style='font-size: 14px; opacity: 0.9;'>
-                            Показатель успеха плана
-                        </div>
+                        </span>
                     </div>
                     """, unsafe_allow_html=True)
                     

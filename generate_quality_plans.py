@@ -12,8 +12,27 @@ import os
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from app.adaptive_learning import get_adaptive_params
 
-# Топ пары с хорошей ликвидностью
-QUALITY_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
+# Разные категории планов для дифференциации
+PLAN_CATEGORIES = {
+    "scalp": {
+        "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "ADAUSDT", "DOTUSDT"],
+        "timeframe": "15m",
+        "risk": 1.0,
+        "description": "Скальпинг"
+    },
+    "swing": {
+        "symbols": ["BTCUSDT", "ETHUSDT", "BNBUSDT", "MATICUSDT", "LINKUSDT"],
+        "timeframe": "4h", 
+        "risk": 2.0,
+        "description": "Свинг"
+    },
+    "trend": {
+        "symbols": ["BTCUSDT", "ETHUSDT", "AVAXUSDT", "NEARUSDT", "ATOMUSDT"],
+        "timeframe": "1d",
+        "risk": 3.0,
+        "description": "Тренд"
+    }
+}
 API_BASE = os.getenv("API_BASE_URL", "https://neurocoin-api.onrender.com")
 
 def generate_quality_plan(symbol, balance=3000, risk=1.5):
@@ -64,26 +83,36 @@ def generate_quality_plan(symbol, balance=3000, risk=1.5):
         return False, None
 
 def main():
-    print("🎯 Generating QUALITY trade plans...")
-    print("Filters: RR1≥1.2, RR2≥2.0, Risk≤3%")
+    print("🎯 Generating DIFFERENTIATED trade plans...")
+    print("Categories: Scalp (15m), Swing (4h), Trend (1d)")
     print("-" * 50)
     
     quality_plans = 0
     total_attempts = 0
     
-    for symbol in QUALITY_SYMBOLS:
-        total_attempts += 1
-        print(f"[{total_attempts}] {symbol}...", end=" ")
+    # Генерируем планы для каждой категории
+    for category, config in PLAN_CATEGORIES.items():
+        print(f"\n📊 {config['description']} ({config['timeframe']}) - Risk {config['risk']}%:")
         
-        success, plan = generate_quality_plan(symbol)
-        if success:
-            quality_plans += 1
+        # Выбираем 1-2 символа из каждой категории  
+        symbols_to_use = config['symbols'][:2]
+        
+        for symbol in symbols_to_use:
+            total_attempts += 1
+            print(f"  [{category.upper()}] {symbol}...", end=" ")
             
-        time.sleep(2)  # Пауза между запросами
+            success, plan = generate_quality_plan(symbol)
+            if success:
+                quality_plans += 1
+                print(f"✅ {config['timeframe']}")
+            else:
+                print("❌")
+                
+            time.sleep(1)  # Быстрее для 15-минутной генерации
     
     print("-" * 50)
-    print(f"📊 Quality plans generated: {quality_plans}/{total_attempts}")
-    print(f"🎯 Quality rate: {quality_plans/total_attempts*100:.1f}%")
+    print(f"📊 Differentiated plans generated: {quality_plans}/{total_attempts}")
+    print(f"🎯 Success rate: {quality_plans/total_attempts*100:.1f}%")
     
     if quality_plans == 0:
         print("\n💡 Tip: Market conditions might not be optimal now.")

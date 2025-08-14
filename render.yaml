@@ -100,12 +100,12 @@ services:
       - key: HTTPS_PROXY
         sync: false
 
-  # Quality Plans Generator (every hour)
+  # Quality Plans Generator (every 15 minutes)
   - type: cron
     name: neurocoin-quality-plans
     env: python
     buildCommand: pip install -r requirements.txt
-    schedule: "0 * * * *"
+    schedule: "*/15 * * * *"
     startCommand: python generate_quality_plans.py
     envVars:
       - key: API_BASE_URL
