@@ -5,7 +5,9 @@ import streamlit as st
 from datetime import datetime
 
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'signals.db')
+# Унифицированный путь к БД для всех сервисов
+PROJECT_ROOT = os.path.abspath(os.path.dirname(__file__))
+DB_PATH = os.path.join(PROJECT_ROOT, 'data', 'signals.db')
 
 
 def get_conn() -> sqlite3.Connection:

@@ -15,7 +15,9 @@ from typing import Dict, List, Tuple
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from telegram_queue import enqueue_message
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'signals.db')
+# Унифицированный путь к БД для всех сервисов
+PROJECT_ROOT = os.path.abspath(os.path.dirname(__file__))
+DB_PATH = os.path.join(PROJECT_ROOT, 'data', 'signals.db')
 
 class PerformanceMonitor:
     def __init__(self):
