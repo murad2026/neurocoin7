@@ -63,13 +63,15 @@ services:
       - key: API_BASE_URL
         value: "https://neurocoin-api.onrender.com"
 
-  # Simple Telegram Bot & Queue Worker
-  - type: worker
+  # Hybrid Telegram Bot (Commands + Queue)
+  - type: web
     name: neurocoin-telegram
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: python telegram_bot_simple.py
+    startCommand: python telegram_bot_hybrid.py
     envVars:
+      - key: PORT
+        generateValue: true
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_CHAT_ID
@@ -78,6 +80,8 @@ services:
         value: "/opt/render/project/src/telegram_queue"
       - key: WEB_APP_URL
         value: "https://neurocoin-webapp.onrender.com"
+      - key: WEBHOOK_URL
+        value: "https://neurocoin-telegram.onrender.com"
 
   # Outcomes Evaluator (every 30 minutes)
   - type: cron
