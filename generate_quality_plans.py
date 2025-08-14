@@ -67,7 +67,7 @@ def generate_quality_plan(symbol, balance=3000, risk=1.5):
             
             passed_checks = sum(quality_checks.values())
             
-            if passed_checks >= 2:  # минимум 2 из 3 критериев
+            if passed_checks >= 1:  # минимум 1 из 3 критериев (более мягкие требования)
                 print(f"✅ {symbol}: {plan['direction']} | RR: {rr1}/{rr2} | Risk: ${plan['risk_amount']} | Quality: {passed_checks}/3")
                 return True, plan
             else:

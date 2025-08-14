@@ -19,7 +19,7 @@ class AdaptiveParams:
     """Адаптивные параметры системы"""
     atr_sl_multiplier: float = 2.0      # Множитель ATR для Stop Loss
     atr_tp_multiplier: float = 4.0      # Множитель ATR для Take Profit
-    min_rr_threshold: float = 1.8       # Минимальный RR для качественных планов
+    min_rr_threshold: float = 1.2       # Минимальный RR для качественных планов
     confidence_threshold: float = 0.6   # Минимальная уверенность модели
     volume_multiplier: float = 1.5      # Множитель среднего объема
     
@@ -38,7 +38,7 @@ class AdaptiveParams:
         return cls(
             atr_sl_multiplier=data.get('atr_sl_multiplier', 2.0),
             atr_tp_multiplier=data.get('atr_tp_multiplier', 4.0),
-            min_rr_threshold=data.get('min_rr_threshold', 1.8),
+            min_rr_threshold=data.get('min_rr_threshold', 1.2),
             confidence_threshold=data.get('confidence_threshold', 0.6),
             volume_multiplier=data.get('volume_multiplier', 1.5)
         )
