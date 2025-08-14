@@ -38,14 +38,14 @@ def load_data(show_fresh_plans=False):
     
     conn = get_conn()
     
-    # Для гостей показываем только планы старше 24 часов
+    # Для гостей показываем только планы старше 8 часов
     if not show_fresh_plans:
-        day_ago = int((datetime.now() - timedelta(hours=24)).timestamp())
+        hours_ago = int((datetime.now() - timedelta(hours=8)).timestamp())
         signals = pd.read_sql_query("""
             SELECT * FROM signals 
             WHERE type = 'trade_plan' AND created_at < ?
             ORDER BY created_at DESC
-        """, conn, params=(day_ago,))
+        """, conn, params=(hours_ago,))
     else:
         # Для авторизованных - все планы
         signals = pd.read_sql_query("""
@@ -129,7 +129,7 @@ def check_access():
 
 def show_access_form():
     """Показывает форму для получения доступа к свежим планам"""
-    st.warning("🔒 **Гостевой режим** - показаны только устаревшие планы (старше 24 часов)")
+    st.warning("🔒 **Гостевой режим** - показаны только планы старше 8 часов")
     
     with st.expander("🔑 Получить доступ к свежим планам"):
         st.info("""
@@ -250,13 +250,13 @@ def main():
     
     # Показываем информацию о скрытых планах для гостей
     if not has_access:
-        # Подсчитываем скрытые планы
+        # Подсчитываем скрытые планы (свежие, младше 8 часов)
         conn = get_conn()
-        day_ago = int((datetime.now() - timedelta(hours=24)).timestamp())
+        hours_ago = int((datetime.now() - timedelta(hours=8)).timestamp())
         hidden_count = conn.execute("""
             SELECT COUNT(*) FROM signals 
             WHERE type = 'trade_plan' AND created_at >= ?
-        """, (day_ago,)).fetchone()[0]
+        """, (hours_ago,)).fetchone()[0]
         conn.close()
         
         if hidden_count > 0:
