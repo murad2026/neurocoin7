@@ -42,10 +42,10 @@ services:
     name: neurocoin-dashboard
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: streamlit run streamlit_app.py --server.port=$PORT --server.address=0.0.0.0 --server.headless=true --server.enableCORS=false
+    startCommand: python start_streamlit.py
     envVars:
       - key: PORT
-        generateValue: true
+        value: "8501"
 
   # Telegram Queue Worker
   - type: worker
