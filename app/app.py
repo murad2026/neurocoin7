@@ -455,7 +455,7 @@ def recent_plans():
             FROM signals 
             WHERE type = 'trade_plan'
             ORDER BY created_at DESC 
-            LIMIT 10
+            LIMIT 50
         """)
         
         plans = []

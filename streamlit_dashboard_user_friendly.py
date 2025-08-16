@@ -29,9 +29,11 @@ def get_conn() -> sqlite3.Connection:
 
 def load_data(show_fresh_plans=False):
     """
-    Загружает данные с ограничениями для гостей
+    Загружает данные через API вместо локальной БД
     show_fresh_plans: True для авторизованных пользователей
     """
+    import requests
+    
     # Простой кэш с учетом параметра
     cache_key = f"data_{show_fresh_plans}"
     cache_time_key = f"data_time_{show_fresh_plans}"
@@ -41,39 +43,49 @@ def load_data(show_fresh_plans=False):
         if (datetime.now() - st.session_state[cache_time_key]).total_seconds() < 60:
             return st.session_state[cache_key]
     
-    if not os.path.exists(DB_PATH):
+    try:
+        # Получаем данные через API
+        API_URL = "https://neurocoin-api.onrender.com/api/recent_plans"
+        response = requests.get(API_URL, timeout=10)
+        response.raise_for_status()
+        
+        api_data = response.json()
+        if api_data.get('status') != 'success':
+            raise Exception(f"API Error: {api_data}")
+            
+        all_plans = api_data.get('plans', [])
+        
+        # Фильтруем планы для гостей (старше 30 минут)
+        if not show_fresh_plans:
+            minutes_ago = int((datetime.now() - timedelta(minutes=30)).timestamp())
+            filtered_plans = [p for p in all_plans if p['created_at'] < minutes_ago]
+        else:
+            filtered_plans = all_plans
+        
+        # Создаем DataFrame для совместимости
+        if filtered_plans:
+            signals = pd.DataFrame(filtered_plans)
+            signals['type'] = 'trade_plan'
+        else:
+            signals = pd.DataFrame()
+        
+        # Пустой outcomes (пока через API нет)
+        outcomes = pd.DataFrame()
+        
+        # Сохраняем в кэш
+        result = (signals, outcomes)
+        st.session_state[cache_key] = result
+        st.session_state[cache_time_key] = datetime.now()
+        
+        return result
+        
+    except Exception as e:
+        st.error(f"❌ Ошибка загрузки данных: {e}")
+        # Fallback к пустым данным
         empty_data = (pd.DataFrame(), pd.DataFrame())
         st.session_state[cache_key] = empty_data
         st.session_state[cache_time_key] = datetime.now()
         return empty_data
-    
-    conn = get_conn()
-    
-    # Для гостей показываем только планы старше 30 минут (так как генерация каждые 15 минут)
-    if not show_fresh_plans:
-        minutes_ago = int((datetime.now() - timedelta(minutes=30)).timestamp())
-        signals = pd.read_sql_query("""
-            SELECT * FROM signals 
-            WHERE type = 'trade_plan' AND created_at < ?
-            ORDER BY created_at DESC
-        """, conn, params=(minutes_ago,))
-    else:
-        # Для авторизованных - все планы
-        signals = pd.read_sql_query("""
-            SELECT * FROM signals 
-            WHERE type = 'trade_plan' 
-            ORDER BY created_at DESC
-        """, conn)
-    
-    outcomes = pd.read_sql_query("SELECT * FROM outcomes", conn)
-    conn.close()
-    
-    # Сохраняем в кэш
-    result = (signals, outcomes)
-    st.session_state[cache_key] = result
-    st.session_state[cache_time_key] = datetime.now()
-    
-    return result
 
 def time_ago(timestamp):
     """Конвертирует timestamp в читаемое время"""
@@ -326,17 +338,23 @@ def main():
     
     # Показываем информацию о скрытых планах для гостей
     if not has_access:
-        # Подсчитываем скрытые планы (свежие, младше 30 минут)
-        conn = get_conn()
-        minutes_ago = int((datetime.now() - timedelta(minutes=30)).timestamp())
-        hidden_count = conn.execute("""
-            SELECT COUNT(*) FROM signals 
-            WHERE type = 'trade_plan' AND created_at >= ?
-        """, (minutes_ago,)).fetchone()[0]
-        conn.close()
-        
-        if hidden_count > 0:
-            st.info(f"🔒 **{hidden_count} свежих планов скрыто** - доступны только Pro пользователям")
+        try:
+            # Получаем все планы через API для подсчета скрытых
+            import requests
+            API_URL = "https://neurocoin-api.onrender.com/api/recent_plans"
+            response = requests.get(API_URL, timeout=5)
+            if response.status_code == 200:
+                api_data = response.json()
+                all_plans = api_data.get('plans', [])
+                
+                # Подсчитываем свежие планы (младше 30 минут)
+                minutes_ago = int((datetime.now() - timedelta(minutes=30)).timestamp())
+                hidden_count = len([p for p in all_plans if p['created_at'] >= minutes_ago])
+                
+                if hidden_count > 0:
+                    st.info(f"🔒 **{hidden_count} свежих планов скрыто** - доступны только Pro пользователям")
+        except:
+            pass  # Не критично если не удалось подсчитать
     
     # Объединяем с результатами
     df = signals.merge(outcomes, left_on="id", right_on="signal_id", how="left")

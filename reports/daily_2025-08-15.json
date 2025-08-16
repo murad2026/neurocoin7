@@ -1,0 +1,16 @@
+{
+  "since": 1755176855,
+  "until": 1755263255,
+  "summary": {
+    "total": 5,
+    "pending": 0,
+    "evaluated": 5,
+    "win_rate_tp1_percent": 0.0,
+    "avg_r": 0.0,
+    "outcomes": {
+      "TP1": 0,
+      "SL": 0,
+      "expired": 5
+    }
+  }
+}
