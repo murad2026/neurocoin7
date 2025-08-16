@@ -39,8 +39,8 @@ def load_data(show_fresh_plans=False):
     cache_time_key = f"data_time_{show_fresh_plans}"
     
     if cache_key in st.session_state and cache_time_key in st.session_state:
-        # Проверяем не устарел ли кэш (60 секунд)
-        if (datetime.now() - st.session_state[cache_time_key]).total_seconds() < 60:
+        # Проверяем не устарел ли кэш (10 секунд для быстрого обновления)
+        if (datetime.now() - st.session_state[cache_time_key]).total_seconds() < 10:
             return st.session_state[cache_key]
     
     try:
@@ -54,6 +54,12 @@ def load_data(show_fresh_plans=False):
             raise Exception(f"API Error: {api_data}")
             
         all_plans = api_data.get('plans', [])
+        
+        # Debug информация
+        if all_plans:
+            latest_plan_time = max(p['created_at'] for p in all_plans)
+            latest_dt = datetime.fromtimestamp(latest_plan_time)
+            st.info(f"🔄 Данные обновлены: {datetime.now().strftime('%H:%M:%S')} | Последний план: {latest_dt.strftime('%H:%M:%S')} | Всего планов: {len(all_plans)}")
         
         # Фильтруем планы для гостей (старше 30 минут)
         if not show_fresh_plans:
