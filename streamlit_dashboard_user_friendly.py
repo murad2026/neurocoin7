@@ -66,6 +66,8 @@ def load_data(show_fresh_plans=False):
         if filtered_plans:
             signals = pd.DataFrame(filtered_plans)
             signals['type'] = 'trade_plan'
+            # Добавляем недостающую колонку id (используем created_at как уникальный id)
+            signals['id'] = signals['created_at'].astype(str)
         else:
             signals = pd.DataFrame()
         
@@ -356,16 +358,21 @@ def main():
         except:
             pass  # Не критично если не удалось подсчитать
     
-    # Объединяем с результатами
-    df = signals.merge(outcomes, left_on="id", right_on="signal_id", how="left")
+    # Объединяем с результатами (проверяем наличие данных)
+    if not outcomes.empty and 'signal_id' in outcomes.columns and not signals.empty and 'id' in signals.columns:
+        df = signals.merge(outcomes, left_on="id", right_on="signal_id", how="left")
+    else:
+        # Если нет outcomes или нет нужных колонок, используем только signals
+        df = signals.copy() if not signals.empty else pd.DataFrame()
     
     # === ОСНОВНАЯ СТАТИСТИКА ===
     st.markdown("## 📊 Общая статистика")
     
     total_plans = len(df)
-    evaluated_plans = (df["status"] == "evaluated").sum()
-    successful_plans = (df["outcome"] == "TP1").sum()
-    win_rate = (successful_plans / evaluated_plans * 100) if evaluated_plans > 0 else 0
+    # Поскольку outcomes пока нет через API, используем заглушки
+    evaluated_plans = 0  # Пока нет данных об оценке
+    successful_plans = 0  # Пока нет данных о результатах
+    win_rate = 0.0  # Будет вычисляться позже когда появятся outcomes
     
     # Мобильная адаптация: 2x2 на мобильных, 4x1 на десктопе
     col1, col2 = st.columns(2)
@@ -477,21 +484,13 @@ def main():
             
             with col2:
                 status = plan.get('status', 'pending')
-                if status == 'pending':
-                    st.markdown("**Статус:** ⏳ Ожидание")
-                elif status == 'evaluated':
-                    outcome = plan.get('outcome', 'unknown')
-                    if outcome == 'TP1':
-                        st.markdown("**Результат:** ✅ Прибыль")
-                    elif outcome == 'SL':
-                        st.markdown("**Результат:** ❌ Стоп-лосс")
-                    else:
-                        st.markdown("**Результат:** ⏸️ Истек")
+                # Поскольку outcomes пока нет через API, показываем статус как активный
+                st.markdown("**Статус:** 🔴 Активный план")
             
             with col3:
-                if plan.get('outcome') == 'TP1' and 'r_achieved' in plan:
-                    r_value = plan.get('r_achieved', 0)
-                    st.markdown(f"**Прибыль:** 💰 +{r_value:.2f}R")
+                # Поскольку outcomes пока нет через API, показываем потенциальную прибыль
+                rr_value = plan.get('rr1', 0)
+                st.markdown(f"**Потенциал:** 💎 +{rr_value:.1f}R")
             
             # Торговые уровни - крупно и заметно
             st.markdown("**💰 Торговые уровни:**")
