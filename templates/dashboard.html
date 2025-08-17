@@ -234,19 +234,7 @@
                                                             📋 Копировать
                                                         </button>
                                                     </div>
-                                                    <div class="col-6">
-                                                        <button class="btn btn-copilot btn-sm w-100" onclick="openCopilot({
-                                                            symbol: '{{ plan.symbol }}',
-                                                            direction: '{{ plan.direction }}',
-                                                            entry_price: {{ plan.entry_price }},
-                                                            stop_loss: {{ plan.stop_loss }},
-                                                            take_profit_1: {{ plan.take_profit_1 }},
-                                                            rr1: {{ plan.rr1 }},
-                                                            created_at: {{ plan.created_at }}
-                                                        })">
-                                                            🤖 Copilot
-                                                        </button>
-                                                    </div>
+                                                    
                                                 </div>
                                             {% endif %}
                                         </div>
@@ -255,9 +243,9 @@
                             {% endfor %}
                         </div>
                         <div class="text-center">
-                            <a href="https://neurocoin-dashboard.onrender.com" target="_blank" 
+                            <a href="#plans" onclick="scrollToPlans()" 
                                class="btn btn-outline-primary">
-                                <i class="fas fa-external-link-alt"></i> Посмотреть всю статистику
+                                <i class="fas fa-list"></i> Посмотреть все планы
                             </a>
                         </div>
                     {% else %}
@@ -280,8 +268,8 @@
                     <i class="fas fa-crown fa-3x text-warning mb-3"></i>
                     <h5>Обновить до Pro</h5>
                     <p class="text-muted">Безлимитные планы и приоритет</p>
-                    <a href="{{ url_for('upgrade_to_pro') }}" class="btn btn-warning btn-custom" onclick="trackEvent('click', 'conversion', 'upgrade_dashboard_button')">
-                        Обновиться
+                    <a href="{{ url_for('upgrade_to_pro') }}" class="btn btn-primary btn-custom" onclick="trackEvent('click', 'conversion', 'upgrade_dashboard_button')">
+                        Обновиться до Pro
                     </a>
                 </div>
             </div>
@@ -825,6 +813,15 @@ function displayPlan(plan) {
     container.scrollIntoView({ behavior: 'smooth' });
 }
 
+// Плавная прокрутка к планам
+function scrollToPlans() {
+    const plansSection = document.querySelector('.plans-section') || document.querySelector('[class*="plan"]');
+    if (plansSection) {
+        plansSection.scrollIntoView({ behavior: 'smooth' });
+    } else {
+        window.scrollTo({ top: 600, behavior: 'smooth' });
+    }
+}
 
 </script>
 {% endblock %}

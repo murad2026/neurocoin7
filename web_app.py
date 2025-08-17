@@ -17,8 +17,6 @@ csrf = CSRFProtect(app)
 CORS(app)
 
 # Исключаем API endpoints из CSRF защиты
-csrf.exempt('/api/copilot/analyze')
-csrf.exempt('/api/copilot/chat')
 csrf.exempt('/api/get-plan')
 
 # Конфигурация
@@ -434,46 +432,7 @@ def start_trial():
     
     return redirect(url_for('subscription'))
 
-# === COPILOT API ===
-@app.route('/api/copilot/analyze', methods=['POST'])
-def copilot_analyze():
-    """Анализ торгового плана через Copilot"""
-    from app.copilot import copilot
-    
-    try:
-        plan_data = request.get_json()
-        if not plan_data:
-            return jsonify({'error': 'No plan data provided'}), 400
-        
-        analysis = copilot.analyze_plan(plan_data)
-        return jsonify({
-            'status': 'success',
-            'analysis': analysis
-        })
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
 
-@app.route('/api/copilot/chat', methods=['POST'])
-def copilot_chat():
-    """Чат с AI Copilot"""
-    from app.copilot import copilot
-    
-    try:
-        data = request.get_json()
-        user_message = data.get('message', '')
-        plan_context = data.get('plan_context')
-        
-        if not user_message:
-            return jsonify({'error': 'No message provided'}), 400
-        
-        response = copilot.chat_response(user_message, plan_context)
-        return jsonify({
-            'status': 'success',
-            'response': response,
-            'timestamp': datetime.now().isoformat()
-        })
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
 
 # Обработчики ошибок
 @app.errorhandler(404)

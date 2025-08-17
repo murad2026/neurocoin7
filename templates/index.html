@@ -18,8 +18,8 @@
                     <a href="{{ url_for('register') }}" class="btn btn-light btn-custom" onclick="trackEvent('click', 'conversion', 'register_hero_button')">
                         <i class="fas fa-rocket"></i> Начать бесплатно
                     </a>
-                    <a href="https://neurocoin-dashboard.onrender.com" target="_blank" class="btn btn-outline-light btn-custom">
-                        <i class="fas fa-chart-line"></i> Посмотреть результаты
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light btn-custom">
+                        <i class="fas fa-chart-line"></i> Посмотреть планы
                     </a>
                 </div>
             </div>
@@ -103,8 +103,94 @@
     </div>
 </section>
 
-<!-- Pricing Section -->
+<!-- Demo Plans Section -->
+{% if demo_plans %}
 <section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="display-5 fw-bold">Примеры торговых планов</h2>
+            <p class="lead text-muted">Посмотрите на реальные планы, созданные нашим AI</p>
+        </div>
+        
+        <div class="row g-4">
+            {% for plan in demo_plans %}
+            <div class="col-md-4">
+                <div class="card plan-card h-100">
+                    <div class="card-body">
+                        <!-- Заголовок плана -->
+                        <div class="plan-header mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fab fa-bitcoin text-warning"></i> {{ plan.symbol }}
+                                </h5>
+                                {% if plan.direction == 'Long' %}
+                                    <span class="badge bg-success">📈 LONG</span>
+                                {% else %}
+                                    <span class="badge bg-danger">📉 SHORT</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Торговые уровни -->
+                        <div class="trading-levels mb-3">
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <div class="level-card entry">
+                                        <div class="level-label">🎯 Вход</div>
+                                        <div class="level-price">${{ "{:,.4f}".format(plan.entry_price) }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="level-card stop">
+                                        <div class="level-label">🛑 Стоп</div>
+                                        <div class="level-price">${{ "{:,.4f}".format(plan.stop_loss) }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="level-card target">
+                                        <div class="level-label">💎 Цель</div>
+                                        <div class="level-price">${{ "{:,.4f}".format(plan.take_profit_1) }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Риск и потенциал -->
+                        <div class="risk-reward">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <div class="rr-info">
+                                        <span class="rr-label">💰 Потенциал:</span>
+                                        <span class="rr-value">1:{{ "%.1f"|format(plan.rr1) }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    {% set risk_pct = ((plan.entry_price - plan.stop_loss) / plan.entry_price * 100) | abs %}
+                                    <div class="risk-info">
+                                        <span class="risk-label">📊 Риск:</span>
+                                        <span class="risk-value">{{ "%.1f"|format(risk_pct) }}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="text-center mt-5">
+            <p class="text-muted mb-3">Это демо-планы старше 24 часов. Свежие планы доступны зарегистрированным пользователям.</p>
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-rocket"></i> Получить свежие планы
+            </a>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Pricing Section -->
+<section class="py-5 {% if not demo_plans %}bg-light{% endif %}">
     <div class="container">
         <div class="text-center mb-5">
             <h2 class="display-5 fw-bold">Выберите план</h2>

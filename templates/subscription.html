@@ -202,15 +202,15 @@
                     </div>
                     {% if subscription.plan_type.value == 'free' %}
                         <div class="d-grid gap-2">
-                            <a href="{{ url_for('start_trial') }}" class="btn btn-info btn-custom" onclick="trackEvent('click', 'conversion', 'start_trial_button')">
+                            <a href="{{ url_for('start_trial') }}" class="btn btn-outline-primary btn-custom" onclick="trackEvent('click', 'conversion', 'start_trial_button')">
                                 <i class="fas fa-clock"></i> Попробовать 7 дней бесплатно
                             </a>
-                            <a href="{{ url_for('upgrade_to_pro') }}" class="btn btn-warning btn-custom">
-                                <i class="fas fa-arrow-up"></i> Обновиться до Pro сейчас
+                            <a href="{{ url_for('upgrade_to_pro') }}" class="btn btn-primary btn-custom">
+                                <i class="fas fa-arrow-up"></i> Обновиться до Pro
                             </a>
                         </div>
                     {% elif subscription.plan_type.value == 'trial' %}
-                        <a href="{{ url_for('upgrade_to_pro') }}" class="btn btn-warning btn-custom w-100">
+                        <a href="{{ url_for('upgrade_to_pro') }}" class="btn btn-primary btn-custom w-100">
                             <i class="fas fa-crown"></i> Обновиться до Pro
                         </a>
                     {% endif %}
@@ -229,9 +229,9 @@
                         <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-sm">
                             <i class="fas fa-tachometer-alt"></i> К дашборду
                         </a>
-                        <a href="https://neurocoin-dashboard.onrender.com" target="_blank" 
+                        <a href="{{ url_for('dashboard') }}" 
                            class="btn btn-outline-primary btn-sm">
-                            <i class="fas fa-external-link-alt"></i> Статистика
+                            <i class="fas fa-list"></i> Все планы
                         </a>
                         <a href="https://web.telegram.org/k/#@NeuroCoinNotifierBot_bot" target="_blank" 
                            class="btn btn-outline-info btn-sm" 
