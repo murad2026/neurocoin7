@@ -100,6 +100,8 @@
                     </p>
                     
                     <form method="POST" action="{{ url_for('confirm_payment', payment_id=payment.id) }}">
+                        {{ csrf_token() }}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                         <div class="mb-3">
                             <label for="tx_hash" class="form-label">
                                 <strong>Хеш транзакции (TX Hash):</strong>
