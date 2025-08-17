@@ -15,6 +15,7 @@ USER_DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", 
 
 class SubscriptionPlan(Enum):
     FREE = "free"
+    TRIAL = "trial"
     PRO = "pro"
 
 class SubscriptionStatus(Enum):
@@ -258,6 +259,40 @@ class UserDatabase:
                 )
             return None
     
+    def activate_trial(self, user_id: int, duration_days: int = 7) -> bool:
+        """Активация trial подписки"""
+        try:
+            expires_at = datetime.now() + timedelta(days=duration_days)
+            
+            with sqlite3.connect(self.db_path) as conn:
+                # Проверяем, не было ли уже trial
+                cursor = conn.execute("""
+                    SELECT id FROM subscriptions 
+                    WHERE user_id = ? AND plan_type = 'trial'
+                """, (user_id,))
+                
+                if cursor.fetchone():
+                    return False  # Trial уже использован
+                
+                # Деактивируем текущую подписку
+                conn.execute("""
+                    UPDATE subscriptions 
+                    SET status = 'cancelled' 
+                    WHERE user_id = ? AND status = 'active'
+                """, (user_id,))
+                
+                # Создаем trial подписку
+                conn.execute("""
+                    INSERT INTO subscriptions (user_id, plan_type, status, expires_at)
+                    VALUES (?, 'trial', 'active', ?)
+                """, (user_id, expires_at))
+                
+                conn.commit()
+                return True
+                
+        except:
+            return False
+
     def upgrade_to_pro(self, user_id: int, stripe_subscription_id: str, 
                       duration_days: int = 30) -> bool:
         """Апгрейд пользователя до Pro"""
@@ -289,8 +324,8 @@ class UserDatabase:
         if not subscription:
             return False
         
-        # Pro пользователи могут получать безлимит
-        if subscription.plan_type == SubscriptionPlan.PRO:
+        # Pro и Trial пользователи могут получать безлимит
+        if subscription.plan_type in [SubscriptionPlan.PRO, SubscriptionPlan.TRIAL]:
             # Проверяем, не истекла ли подписка
             if subscription.expires_at and subscription.expires_at < datetime.now():
                 return False

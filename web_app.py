@@ -4,14 +4,22 @@ NeuroCoin Web Application - MVP с пользовательской систем
 import os
 from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify
 from flask_cors import CORS
+from flask_wtf.csrf import CSRFProtect
 from datetime import datetime, timedelta
 import requests
 from app.user_db import user_db, SubscriptionPlan, SubscriptionStatus
 from app.crypto_payments import tron_payment_system, PaymentStatus
+from app.validators import validate_email, validate_password, validate_tx_hash, sanitize_input
 
 app = Flask(__name__)
 app.secret_key = os.getenv('FLASK_SECRET_KEY', 'dev-secret-key-change-in-production')
+csrf = CSRFProtect(app)
 CORS(app)
+
+# Исключаем API endpoints из CSRF защиты
+csrf.exempt('/api/copilot/analyze')
+csrf.exempt('/api/copilot/chat')
+csrf.exempt('/api/get-plan')
 
 # Конфигурация
 API_BASE_URL = os.getenv('API_BASE_URL', 'https://neurocoin-api.onrender.com')
@@ -67,21 +75,24 @@ def index():
 def register():
     """Регистрация пользователя"""
     if request.method == 'POST':
-        email = request.form['email'].strip().lower()
+        email = sanitize_input(request.form['email'].strip().lower())
         password = request.form['password']
         password_confirm = request.form['password_confirm']
         
-        # Валидация
-        if not email or not password:
-            flash('Email и пароль обязательны', 'error')
+        # Валидация email
+        email_valid, email_error = validate_email(email)
+        if not email_valid:
+            flash(email_error, 'error')
+            return render_template('register.html')
+        
+        # Валидация пароля
+        password_valid, password_error = validate_password(password)
+        if not password_valid:
+            flash(password_error, 'error')
             return render_template('register.html')
         
         if password != password_confirm:
             flash('Пароли не совпадают', 'error')
-            return render_template('register.html')
-        
-        if len(password) < 6:
-            flash('Пароль должен содержать минимум 6 символов', 'error')
             return render_template('register.html')
         
         # Создание пользователя
@@ -269,7 +280,13 @@ def crypto_payment():
 def confirm_payment(payment_id):
     """Подтверждение крипто-платежа"""
     user = get_current_user()
-    tx_hash = request.form.get('tx_hash', '').strip()
+    tx_hash = sanitize_input(request.form.get('tx_hash', '').strip())
+    
+    # Валидация хеша транзакции
+    tx_valid, tx_error = validate_tx_hash(tx_hash)
+    if not tx_valid:
+        flash(tx_error, 'error')
+        return redirect(url_for('crypto_payment'))
     
     if not tx_hash:
         flash('Пожалуйста, введите хеш транзакции', 'error')
@@ -388,6 +405,34 @@ def about():
 def feedback():
     """Страница обратной связи"""
     return render_template('feedback.html')
+
+@app.route('/disclaimer')
+def disclaimer():
+    """Дисклеймер о рисках торговли"""
+    return render_template('disclaimer.html')
+
+@app.route('/start-trial')
+@login_required
+def start_trial():
+    """Активация 7-дневного trial периода"""
+    user = get_current_user()
+    subscription = user_db.get_user_subscription(user.id)
+    
+    # Проверяем, может ли пользователь активировать trial
+    if subscription and subscription.plan_type != SubscriptionPlan.FREE:
+        flash('Trial доступен только для бесплатных аккаунтов', 'error')
+        return redirect(url_for('subscription'))
+    
+    # Активируем trial
+    if user_db.activate_trial(user.id):
+        flash('🎉 Trial активирован на 7 дней! Наслаждайтесь безлимитными планами!', 'success')
+        
+        # Отслеживаем событие в аналитике
+        return redirect(url_for('dashboard') + '?trial_activated=1')
+    else:
+        flash('❌ Не удалось активировать trial. Возможно, вы уже использовали trial ранее.', 'error')
+    
+    return redirect(url_for('subscription'))
 
 # === COPILOT API ===
 @app.route('/api/copilot/analyze', methods=['POST'])

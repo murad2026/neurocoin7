@@ -21,6 +21,8 @@
                             <h4 class="mb-2">
                                 {% if subscription.plan_type.value == 'pro' %}
                                     <i class="fas fa-crown text-warning"></i> Pro Plan
+                                {% elif subscription.plan_type.value == 'trial' %}
+                                    <i class="fas fa-clock text-info"></i> Trial Plan
                                 {% else %}
                                     <i class="fas fa-star text-secondary"></i> Free Plan
                                 {% endif %}
@@ -28,6 +30,8 @@
                             <p class="text-muted mb-2">
                                 {% if subscription.plan_type.value == 'pro' %}
                                     Безлимитные торговые планы и приоритетная поддержка
+                                {% elif subscription.plan_type.value == 'trial' %}
+                                    Безлимитные торговые планы (пробный период)
                                 {% else %}
                                     3 торговых плана в день
                                 {% endif %}
@@ -197,8 +201,17 @@
                         </table>
                     </div>
                     {% if subscription.plan_type.value == 'free' %}
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('start_trial') }}" class="btn btn-info btn-custom" onclick="trackEvent('click', 'conversion', 'start_trial_button')">
+                                <i class="fas fa-clock"></i> Попробовать 7 дней бесплатно
+                            </a>
+                            <a href="{{ url_for('upgrade_to_pro') }}" class="btn btn-warning btn-custom">
+                                <i class="fas fa-arrow-up"></i> Обновиться до Pro сейчас
+                            </a>
+                        </div>
+                    {% elif subscription.plan_type.value == 'trial' %}
                         <a href="{{ url_for('upgrade_to_pro') }}" class="btn btn-warning btn-custom w-100">
-                            <i class="fas fa-arrow-up"></i> Обновиться сейчас
+                            <i class="fas fa-crown"></i> Обновиться до Pro
                         </a>
                     {% endif %}
                 </div>

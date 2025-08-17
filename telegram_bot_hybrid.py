@@ -24,6 +24,17 @@ WEBHOOK_URL = os.getenv("WEBHOOK_URL", "")  # Для webhook режима
 
 app = Flask(__name__)
 
+@app.route('/')
+def home():
+    """Корневая страница бота"""
+    return jsonify({
+        "status": "running",
+        "service": "NeuroCoin Telegram Bot",
+        "version": "1.0",
+        "webhook_url": f"{WEBHOOK_URL}/webhook",
+        "timestamp": datetime.now().isoformat()
+    })
+
 def send_message(chat_id: str, text: str, parse_mode="Markdown"):
     """Отправить сообщение через Telegram API"""
     if not TOKEN:

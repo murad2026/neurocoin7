@@ -4,6 +4,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}NeuroCoin - AI Trading Assistant{% endblock %}</title>
+    
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        
+        // Замените G-XXXXXXXXXX на ваш реальный Measurement ID
+        gtag('config', 'G-XXXXXXXXXX', {
+            page_title: document.title,
+            page_location: window.location.href
+        });
+        
+        // Функция для отслеживания событий
+        function trackEvent(action, category, label, value) {
+            if (typeof gtag !== 'undefined') {
+                gtag('event', action, {
+                    'event_category': category,
+                    'event_label': label,
+                    'value': value
+                });
+            }
+        }
+    </script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -400,6 +425,11 @@
                             <i class="fas fa-comments"></i> Фидбэк
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-warning" href="{{ url_for('disclaimer') }}">
+                            <i class="fas fa-exclamation-triangle"></i> Риски
+                        </a>
+                    </li>
                     
                     {% if current_user %}
                         <!-- Для авторизованных -->
@@ -461,6 +491,22 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- CSRF Token для AJAX запросов -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+        // Автоматически добавляем CSRF токен ко всем AJAX запросам
+        if (typeof $ !== 'undefined') {
+            $.ajaxSetup({
+                beforeSend: function(xhr, settings) {
+                    if (!/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type) && !this.crossDomain) {
+                        xhr.setRequestHeader("X-CSRFToken", $('meta[name=csrf-token]').attr('content'));
+                    }
+                }
+            });
+        }
+    </script>
+    
     {% block scripts %}{% endblock %}
 </body>
 </html>
