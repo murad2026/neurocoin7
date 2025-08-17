@@ -139,9 +139,10 @@ class TronPaymentSystem:
     def verify_usdt_payment(self, tx_hash: str, expected_amount: float, to_address: str) -> bool:
         """Проверка USDT платежа на TRON"""
         
-        # ТЕСТОВЫЙ РЕЖИМ: Специальный хеш для демонстрации
-        if tx_hash == "test1234567890abcdef1234567890abcdef1234567890abcdef1234567890ab":
-            print(f"🧪 TEST MODE: Simulating successful payment verification")
+        # БЕЗОПАСНЫЙ ТЕСТОВЫЙ РЕЖИМ: только для локальной разработки
+        if (os.getenv('ENVIRONMENT') == 'development' and 
+            tx_hash == "test1234567890abcdef1234567890abcdef1234567890abcdef1234567890ab"):
+            print(f"🧪 DEV MODE: Simulating successful payment verification")
             return True
         
         try:
