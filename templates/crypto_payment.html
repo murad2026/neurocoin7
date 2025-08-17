@@ -112,9 +112,15 @@
                             </div>
                         </div>
                         
-                        <button type="submit" class="btn btn-success btn-lg w-100">
+                        <button type="submit" class="btn btn-success btn-lg w-100" id="confirmBtn">
                             <i class="fas fa-check"></i> Подтвердить платеж
                         </button>
+                        
+                        <div class="mt-3">
+                            <div class="alert alert-info d-none" id="checkingAlert">
+                                <i class="fas fa-spinner fa-spin"></i> Проверяем транзакцию в сети TRON...
+                            </div>
+                        </div>
                     </form>
                 </div>
             </div>
@@ -224,6 +230,22 @@ function copyAddress() {
         btn.classList.add('btn-outline-primary');
     }, 2000);
 }
+
+// Показываем индикатор проверки при отправке формы
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form[action*="confirm-payment"]');
+    if (form) {
+        form.addEventListener('submit', function() {
+            const confirmBtn = document.getElementById('confirmBtn');
+            const checkingAlert = document.getElementById('checkingAlert');
+            
+            // Блокируем кнопку и показываем индикатор
+            confirmBtn.disabled = true;
+            confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Проверяем...';
+            checkingAlert.classList.remove('d-none');
+        });
+    }
+});
 
 // Проверка статуса платежа
 async function checkPaymentStatus() {

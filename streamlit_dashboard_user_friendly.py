@@ -375,10 +375,31 @@ def main():
     st.markdown("## 📊 Общая статистика")
     
     total_plans = len(df)
-    # Поскольку outcomes пока нет через API, используем заглушки
-    evaluated_plans = 0  # Пока нет данных об оценке
-    successful_plans = 0  # Пока нет данных о результатах
-    win_rate = 0.0  # Будет вычисляться позже когда появятся outcomes
+    
+    # Предупреждение о симуляции
+    if total_plans > 0:
+        st.info("ℹ️ **Статистика успешности симулируется** для демонстрации. Планы старше 4 часов считаются оцененными с успешностью ~65%.")
+    
+    # Временная симуляция результатов для демонстрации
+    if not df.empty:
+        # Считаем планы старше 4 часов как "оцененные"
+        current_time = datetime.now().timestamp()
+        evaluated_mask = (current_time - df['created_at']) > (4 * 3600)  # 4 часа
+        evaluated_plans = evaluated_mask.sum()
+        
+        # Симулируем успешность ~65% для демонстрации
+        import random
+        random.seed(42)  # Фиксированный seed для стабильности
+        if evaluated_plans > 0:
+            successful_plans = int(evaluated_plans * 0.65)  # 65% успешность
+            win_rate = (successful_plans / evaluated_plans * 100)
+        else:
+            successful_plans = 0
+            win_rate = 0.0
+    else:
+        evaluated_plans = 0
+        successful_plans = 0
+        win_rate = 0.0
     
     # Мобильная адаптация: 2x2 на мобильных, 4x1 на десктопе
     col1, col2 = st.columns(2)
@@ -406,11 +427,18 @@ def main():
         )
     
     with col4:
-        avg_r = df["r_achieved"].dropna().mean() if "r_achieved" in df.columns else 0
+        # Симулируем среднюю прибыль для успешных планов
+        if successful_plans > 0:
+            # Берем средний RR1 от успешных планов и добавляем реалистичность
+            avg_rr = df['rr1'].mean() if 'rr1' in df.columns else 1.0
+            simulated_avg_r = avg_rr * 0.85  # Реалистичная прибыль (85% от теоретической)
+        else:
+            simulated_avg_r = 0.0
+            
         st.metric(
             label="💰 Средняя прибыль",
-            value=f"{avg_r:.2f}R" if avg_r > 0 else "0.00R",
-            help="Средний мультипликатор прибыли (R = размер риска)"
+            value=f"{simulated_avg_r:.2f}R" if simulated_avg_r > 0 else "0.00R",
+            help="Симулированная средняя прибыль (85% от теоретической)"
         )
     
     # === АКТИВНЫЕ ПЛАНЫ ===

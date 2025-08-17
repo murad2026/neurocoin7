@@ -281,12 +281,21 @@ def confirm_payment(payment_id):
         flash('Платеж не найден', 'error')
         return redirect(url_for('subscription'))
     
-    # Подтверждаем платеж
-    if tron_payment_system.confirm_payment(payment_id, tx_hash):
-        flash('Платеж подтвержден! Pro подписка активирована!', 'success')
-        return redirect(url_for('dashboard'))
-    else:
-        flash('Не удалось подтвердить платеж. Проверьте хеш транзакции.', 'error')
+    # Подтверждаем платеж с детальной проверкой
+    try:
+        result = tron_payment_system.confirm_payment_detailed(payment_id, tx_hash)
+        
+        if result['success']:
+            flash('🎉 Платеж подтвержден! Pro подписка активирована на 30 дней!', 'success')
+            return redirect(url_for('dashboard'))
+        else:
+            # Показываем конкретную причину ошибки
+            error_msg = result.get('error', 'Неизвестная ошибка')
+            flash(f'❌ Ошибка подтверждения: {error_msg}', 'error')
+            return redirect(url_for('crypto_payment'))
+            
+    except Exception as e:
+        flash(f'❌ Технический сбой: {str(e)}', 'error')
         return redirect(url_for('crypto_payment'))
 
 @app.route('/payment-status/<payment_id>')

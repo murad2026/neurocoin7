@@ -168,33 +168,57 @@ class TronPaymentSystem:
             return False
     
     def confirm_payment(self, payment_id: str, tx_hash: str) -> bool:
-        """Подтверждение платежа"""
+        """Подтверждение платежа (простая версия)"""
+        result = self.confirm_payment_detailed(payment_id, tx_hash)
+        return result['success']
+    
+    def confirm_payment_detailed(self, payment_id: str, tx_hash: str) -> dict:
+        """Детальное подтверждение платежа с информацией об ошибках"""
         payment = self.get_payment(payment_id)
-        if not payment or payment.status != PaymentStatus.PENDING:
-            return False
+        
+        if not payment:
+            return {'success': False, 'error': 'Платеж не найден'}
+        
+        if payment.status != PaymentStatus.PENDING:
+            return {'success': False, 'error': f'Платеж уже обработан (статус: {payment.status.value})'}
+        
+        # Проверяем что платеж не истек
+        if datetime.now() > payment.expires_at:
+            return {'success': False, 'error': 'Платеж истек. Создайте новый платеж.'}
+        
+        # Проверяем формат tx_hash
+        if not tx_hash or len(tx_hash) != 64:
+            return {'success': False, 'error': 'Неверный формат хеша транзакции (должен быть 64 символа)'}
         
         # Проверяем транзакцию
         if self.verify_usdt_payment(tx_hash, payment.amount_usdt, payment.wallet_address):
-            # Обновляем статус платежа
-            with sqlite3.connect(self.db_path) as conn:
-                conn.execute("""
-                    UPDATE crypto_payments 
-                    SET status = ?, tx_hash = ?, confirmed_at = ?
-                    WHERE id = ?
-                """, (PaymentStatus.CONFIRMED.value, tx_hash, 
-                     datetime.now().isoformat(), payment_id))
-                conn.commit()
-            
-            # Активируем Pro подписку
-            success = user_db.upgrade_to_pro(
-                payment.user_id, 
-                f"crypto_{payment_id}", 
-                30  # 30 дней
-            )
-            
-            return success
-        
-        return False
+            try:
+                # Обновляем статус платежа
+                with sqlite3.connect(self.db_path) as conn:
+                    conn.execute("""
+                        UPDATE crypto_payments 
+                        SET status = ?, tx_hash = ?, confirmed_at = ?
+                        WHERE id = ?
+                    """, (PaymentStatus.CONFIRMED.value, tx_hash, 
+                         datetime.now().isoformat(), payment_id))
+                    conn.commit()
+                
+                # Активируем Pro подписку
+                success = user_db.upgrade_to_pro(
+                    payment.user_id, 
+                    f"crypto_{payment_id}", 
+                    30  # 30 дней
+                )
+                
+                if success:
+                    return {'success': True, 'message': 'Платеж подтвержден, подписка активирована'}
+                else:
+                    return {'success': False, 'error': 'Транзакция верна, но не удалось активировать подписку'}
+                    
+            except Exception as e:
+                return {'success': False, 'error': f'Ошибка базы данных: {str(e)}'}
+        else:
+            return {'success': False, 'error': 'Транзакция не найдена или неверна (проверьте сумму, адрес и сеть TRON)'}
     
     def check_pending_payments(self):
         """Проверка ожидающих платежей (для cron задачи)"""

@@ -177,3 +177,14 @@ services:
         sync: false
       - key: TELEGRAM_CHAT_ID
         sync: false
+
+  # Payment Checker (every 10 minutes)
+  - type: cron
+    name: neurocoin-payment-checker
+    env: python
+    buildCommand: pip install -r requirements.txt
+    schedule: "*/10 * * * *"
+    startCommand: python check_payments.py
+    envVars:
+      - key: TRON_BUSINESS_WALLET
+        sync: false
