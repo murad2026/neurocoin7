@@ -28,5 +28,5 @@ ENV PORT=10000
 # Expose порт
 EXPOSE 10000
 
-# Команда запуска API
-CMD ["python", "-m", "app.app"]
+# Запуск через gunicorn (main.py = Flask app + APScheduler)
+CMD ["gunicorn", "main:app", "--bind", "0.0.0.0:10000", "--workers", "2", "--timeout", "120"]
