@@ -1,0 +1,49 @@
+{% extends "admin/base.html" %}
+{% block title %}Пользователи — Admin{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-4">Пользователи</h4>
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr>
+          <th class="ps-4">ID</th><th>Email</th><th>Telegram</th>
+          <th>Тариф</th><th>Активен</th><th>Истекает</th><th>Зарегистрирован</th><th class="pe-4">Действия</th>
+        </tr></thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td class="ps-4 text-muted">{{ u.id }}</td>
+            <td>{{ u.email }}</td>
+            <td class="text-muted small">{{ u.telegram_id or "—" }}</td>
+            <td>
+              <span class="badge {% if u.plan == 'PRO' %}bg-success{% elif u.plan == 'TRIAL' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                {{ u.plan }}
+              </span>
+            </td>
+            <td>
+              {% if u.active %}<i class="bi bi-check-circle text-success"></i>
+              {% else %}<i class="bi bi-x-circle text-danger"></i>{% endif %}
+            </td>
+            <td class="text-muted small">{{ u.expires_at }}</td>
+            <td class="text-muted small">{{ u.created_at }}</td>
+            <td class="pe-4">
+              <form method="POST" action="/admin/users/{{ u.id }}/plan" class="d-flex gap-1">
+                <select name="plan" class="form-select form-select-sm" style="width:90px;background:#0d0d1a;color:#e0e0f0;border-color:#1e1e3a">
+                  <option {% if u.plan == 'FREE' %}selected{% endif %}>FREE</option>
+                  <option {% if u.plan == 'TRIAL' %}selected{% endif %}>TRIAL</option>
+                  <option {% if u.plan == 'PRO' %}selected{% endif %}>PRO</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">OK</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="text-center text-muted py-4">Нет пользователей</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "public/base.html" %}
+{% block title %}NeuroCoin7 — AI Crypto Signals{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<div class="text-center py-5">
+  <h1 class="fw-bold display-5 mb-3">
+    <span class="text-brand">AI-прогнозы</span> для крипто
+  </h1>
+  <p class="lead text-muted mb-4">
+    Самообучающиеся ML-модели на BTC, ETH, SOL, ADA.<br>
+    Реальная статистика точности — без скрытых данных.
+  </p>
+  <a href="/stats" class="btn btn-primary px-4 py-2 me-2">
+    <i class="bi bi-bar-chart-line me-1"></i>Смотреть статистику
+  </a>
+</div>
+
+<!-- Global win rate -->
+<div class="row justify-content-center mb-5">
+  <div class="col-md-3 col-6 mb-3">
+    <div class="card stat-card text-center p-4">
+      <div class="display-6 fw-bold text-brand">{{ stats.overall_win_rate }}%</div>
+      <div class="text-muted small mt-1">Общий Win Rate</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6 mb-3">
+    <div class="card stat-card text-center p-4">
+      <div class="display-6 fw-bold text-brand">{{ stats.overall_total }}</div>
+      <div class="text-muted small mt-1">Прогнозов всего</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6 mb-3">
+    <div class="card stat-card text-center p-4">
+      <div class="display-6 fw-bold text-brand">{{ stats.per_symbol | length }}</div>
+      <div class="text-muted small mt-1">Активных монет</div>
+    </div>
+  </div>
+</div>
+
+<!-- Per-symbol cards -->
+<div class="row mb-5">
+  {% for s in stats.per_symbol %}
+  <div class="col-md-6 col-lg-3 mb-4">
+    <div class="card p-4">
+      <h5 class="fw-bold mb-1">{{ s.symbol | replace("USDT","") }}</h5>
+      <div class="text-muted small mb-3">{{ s.symbol }}</div>
+      <div class="d-flex justify-content-between mb-1">
+        <span class="small">Win Rate</span>
+        <span class="small fw-bold">{{ s.win_rate }}%</span>
+      </div>
+      <div class="win-rate-bar mb-3">
+        <div class="win-rate-fill" style="width:{{ [s.win_rate, 100] | min }}%"></div>
+      </div>
+      <div class="row text-center small">
+        <div class="col">
+          <div class="fw-bold">{{ s.total }}</div>
+          <div class="text-muted">Прогнозов</div>
+        </div>
+        <div class="col">
+          <div class="fw-bold {% if s.avg_r >= 0 %}text-success{% else %}text-danger{% endif %}">
+            {{ s.avg_r }}R
+          </div>
+          <div class="text-muted">Avg R</div>
+        </div>
+        <div class="col">
+          <div class="fw-bold text-brand">{{ s.retrain_count }}</div>
+          <div class="text-muted">Обучений</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center text-muted py-5">
+    Пока нет данных. Прогнозы появятся после первого цикла оценки.
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Recent signals -->
+{% if stats.recent_signals %}
+<div class="card mb-5">
+  <div class="card-header px-4 py-3">
+    <h6 class="mb-0 fw-bold"><i class="bi bi-clock-history me-2"></i>Последние прогнозы</h6>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr>
+          <th class="ps-4">Монета</th><th>Направление</th><th>Вход</th>
+          <th>TP1</th><th>SL</th><th>RR</th><th>Итог</th><th class="pe-4">Дата</th>
+        </tr></thead>
+        <tbody>
+          {% for sig in stats.recent_signals %}
+          <tr>
+            <td class="ps-4 fw-bold">{{ sig.symbol | replace("USDT","") }}</td>
+            <td>
+              <span class="badge {% if sig.direction == 'LONG' %}badge-long{% else %}badge-short{% endif %}">
+                {{ sig.direction }}
+              </span>
+            </td>
+            <td>{{ sig.entry }}</td>
+            <td>{{ sig.tp1 }}</td>
+            <td>{{ sig.sl }}</td>
+            <td>{{ sig.rr1 }}</td>
+            <td>
+              {% if sig.result == 'TP1' or sig.result == 'TP2' %}
+                <span class="text-success fw-bold">{{ sig.result }}</span>
+              {% elif sig.result == 'SL' %}
+                <span class="text-danger fw-bold">SL</span>
+              {% else %}
+                <span class="text-muted">{{ sig.result }}</span>
+              {% endif %}
+            </td>
+            <td class="pe-4 text-muted small">{{ sig.created_at }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+{% block title %}Сигналы — Admin{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-4">Все сигналы</h4>
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr>
+          <th class="ps-4">ID</th><th>Монета</th><th>Напр.</th><th>Вход</th>
+          <th>TP1</th><th>SL</th><th>RR</th><th>Conf.</th>
+          <th>Статус</th><th>Итог</th><th>R</th><th class="pe-4">Дата</th>
+        </tr></thead>
+        <tbody>
+          {% for sig in signals %}
+          <tr>
+            <td class="ps-4 font-monospace text-muted small">{{ sig.id }}</td>
+            <td class="fw-bold">{{ sig.symbol | replace("USDT","") }}</td>
+            <td><span class="badge {% if sig.direction == 'LONG' %}badge-long{% else %}badge-short{% endif %}">{{ sig.direction }}</span></td>
+            <td>{{ sig.entry }}</td><td>{{ sig.tp1 }}</td><td>{{ sig.sl }}</td>
+            <td>{{ sig.rr1 }}</td>
+            <td>{% if sig.confidence %}{{ sig.confidence }}%{% else %}—{% endif %}</td>
+            <td><span class="badge {% if sig.status == 'closed' %}bg-secondary{% else %}bg-primary{% endif %}">{{ sig.status }}</span></td>
+            <td>
+              {% if sig.result in ['TP1','TP2'] %}<span class="text-success fw-bold">{{ sig.result }}</span>
+              {% elif sig.result == 'SL' %}<span class="text-danger fw-bold">SL</span>
+              {% else %}<span class="text-muted">{{ sig.result }}</span>{% endif %}
+            </td>
+            <td>{% if sig.r_achieved is not none %}<span class="{% if sig.r_achieved > 0 %}text-success{% else %}text-danger{% endif %}">{{ "%.2f"|format(sig.r_achieved) }}R</span>{% else %}—{% endif %}</td>
+            <td class="pe-4 text-muted small">{{ sig.created_at }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="12" class="text-center text-muted py-4">Нет сигналов</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

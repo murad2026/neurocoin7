@@ -1,0 +1,95 @@
+{% extends "admin/base.html" %}
+{% block title %}Дашборд — Admin{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-4">Дашборд</h4>
+
+<!-- KPI cards -->
+<div class="row mb-4">
+  <div class="col-md-3 col-6 mb-3">
+    <div class="card stat-card p-4 text-center">
+      <div class="display-6 fw-bold text-brand">{{ stats.total_users }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-people me-1"></i>Пользователей</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6 mb-3">
+    <div class="card stat-card p-4 text-center">
+      <div class="display-6 fw-bold text-success">{{ stats.pro_users }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-star me-1"></i>PRO подписок</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6 mb-3">
+    <div class="card stat-card p-4 text-center">
+      <div class="display-6 fw-bold text-warning">{{ stats.trial_users }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-clock me-1"></i>Trial</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6 mb-3">
+    <div class="card stat-card p-4 text-center">
+      <div class="display-6 fw-bold text-brand">{{ stats.total_signals }}</div>
+      <div class="text-muted small mt-1"><i class="bi bi-lightning me-1"></i>Сигналов</div>
+    </div>
+  </div>
+</div>
+
+<!-- Model stats quick view -->
+<div class="card mb-4">
+  <div class="card-header px-4 py-3 d-flex justify-content-between align-items-center">
+    <h6 class="mb-0 fw-bold"><i class="bi bi-robot me-2"></i>Точность моделей</h6>
+    <a href="/admin/models" class="btn btn-sm btn-outline-secondary">Подробнее</a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th class="ps-4">Монета</th><th>Прогнозов</th><th>Win Rate</th><th>Avg R</th><th class="pe-4">Переобучений</th></tr></thead>
+        <tbody>
+          {% for m in stats.model_stats %}
+          <tr>
+            <td class="ps-4 fw-bold">{{ m.symbol }}</td>
+            <td>{{ m.total }}</td>
+            <td><span class="{% if m.win_rate >= 55 %}text-success{% elif m.win_rate >= 45 %}text-warning{% else %}text-danger{% endif %} fw-bold">{{ m.win_rate }}%</span></td>
+            <td class="{% if m.avg_r >= 0 %}text-success{% else %}text-danger{% endif %}">{{ m.avg_r }}R</td>
+            <td class="pe-4">{{ m.retrain_count }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-3">Нет данных</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Recent signals -->
+<div class="card">
+  <div class="card-header px-4 py-3 d-flex justify-content-between align-items-center">
+    <h6 class="mb-0 fw-bold"><i class="bi bi-lightning me-2"></i>Последние сигналы</h6>
+    <a href="/admin/signals" class="btn btn-sm btn-outline-secondary">Все</a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th class="ps-4">ID</th><th>Монета</th><th>Напр.</th><th>Вход</th><th>TP1</th><th>SL</th><th>RR</th><th>Статус</th><th class="pe-4">Итог</th></tr></thead>
+        <tbody>
+          {% for sig in stats.signals[:15] %}
+          <tr>
+            <td class="ps-4 font-monospace text-muted small">{{ sig.id }}</td>
+            <td class="fw-bold">{{ sig.symbol | replace("USDT","") }}</td>
+            <td><span class="badge {% if sig.direction == 'LONG' %}badge-long{% else %}badge-short{% endif %}">{{ sig.direction }}</span></td>
+            <td>{{ sig.entry }}</td><td>{{ sig.tp1 }}</td><td>{{ sig.sl }}</td><td>{{ sig.rr1 }}</td>
+            <td><span class="badge {% if sig.status == 'closed' %}bg-secondary{% else %}bg-primary{% endif %}">{{ sig.status }}</span></td>
+            <td class="pe-4">
+              {% if sig.result in ['TP1','TP2'] %}<span class="text-success fw-bold">{{ sig.result }}</span>
+              {% elif sig.result == 'SL' %}<span class="text-danger fw-bold">SL</span>
+              {% else %}<span class="text-muted">{{ sig.result }}</span>{% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="9" class="text-center text-muted py-3">Нет данных</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

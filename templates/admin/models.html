@@ -1,0 +1,37 @@
+{% extends "admin/base.html" %}
+{% block title %}Модели — Admin{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-4">ML-модели</h4>
+<div class="row">
+  {% for m in model_stats %}
+  <div class="col-md-6 col-lg-3 mb-4">
+    <div class="card p-4">
+      <h5 class="fw-bold mb-1">{{ m.symbol | replace("USDT","") }}</h5>
+      <div class="text-muted small mb-3">{{ m.symbol }}</div>
+      <div class="mb-2">
+        <div class="d-flex justify-content-between small"><span>Win Rate</span><span class="fw-bold">{{ m.win_rate }}%</span></div>
+        <div class="progress mt-1" style="height:5px;background:#1e1e3a">
+          <div class="progress-bar" style="width:{{ [m.win_rate, 100]|min }}%;background:#6c63ff"></div>
+        </div>
+      </div>
+      <div class="row text-center small mt-3">
+        <div class="col"><div class="fw-bold">{{ m.total }}</div><div class="text-muted">Всего</div></div>
+        <div class="col"><div class="fw-bold {% if m.avg_r >= 0 %}text-success{% else %}text-danger{% endif %}">{{ m.avg_r }}R</div><div class="text-muted">Avg R</div></div>
+        <div class="col"><div class="fw-bold text-brand">{{ m.retrain_count }}</div><div class="text-muted">Обучений</div></div>
+      </div>
+      <div class="text-muted small mt-3">
+        <i class="bi bi-clock me-1"></i>{{ m.last_retrained }}
+      </div>
+      <form method="POST" action="/admin/retrain/{{ m.symbol }}" class="mt-3">
+        <button type="submit" class="btn btn-outline-secondary btn-sm w-100"
+                onclick="return confirm('Запустить переобучение {{ m.symbol }}?')">
+          <i class="bi bi-arrow-clockwise me-1"></i>Переобучить
+        </button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center text-muted py-5">Нет данных о моделях</div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends "public/base.html" %}
+{% block title %}Статистика точности — NeuroCoin7{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<h2 class="fw-bold mb-4"><i class="bi bi-bar-chart-line me-2 text-brand"></i>Статистика точности ML-моделей</h2>
+
+<!-- Summary row -->
+<div class="row mb-5">
+  <div class="col-md-4 mb-3">
+    <div class="card stat-card p-4 text-center">
+      <div class="display-5 fw-bold text-brand">{{ stats.overall_win_rate }}%</div>
+      <div class="text-muted">Общий Win Rate</div>
+    </div>
+  </div>
+  <div class="col-md-4 mb-3">
+    <div class="card stat-card p-4 text-center">
+      <div class="display-5 fw-bold text-brand">{{ stats.overall_total }}</div>
+      <div class="text-muted">Закрытых прогнозов</div>
+    </div>
+  </div>
+  <div class="col-md-4 mb-3">
+    <div class="card stat-card p-4 text-center">
+      <div class="display-5 fw-bold text-brand">{{ stats.per_symbol | length }}</div>
+      <div class="text-muted">Монет в системе</div>
+    </div>
+  </div>
+</div>
+
+<!-- Per-symbol detailed table -->
+<div class="card mb-5">
+  <div class="card-header px-4 py-3">
+    <h6 class="mb-0 fw-bold">Детальная статистика по монетам</h6>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead><tr>
+          <th class="ps-4">Монета</th>
+          <th>Прогнозов</th>
+          <th>Win Rate</th>
+          <th>Avg R</th>
+          <th>Переобучений</th>
+          <th class="pe-4">Последнее обучение</th>
+        </tr></thead>
+        <tbody>
+          {% for s in stats.per_symbol %}
+          <tr>
+            <td class="ps-4 fw-bold">
+              {{ s.symbol | replace("USDT","") }}
+              <span class="text-muted small ms-1">{{ s.symbol }}</span>
+            </td>
+            <td>{{ s.total }}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="win-rate-bar flex-grow-1" style="width:80px">
+                  <div class="win-rate-fill" style="width:{{ [s.win_rate, 100]|min }}%"></div>
+                </div>
+                <span class="fw-bold {% if s.win_rate >= 55 %}text-success{% elif s.win_rate >= 45 %}text-warning{% else %}text-danger{% endif %}">
+                  {{ s.win_rate }}%
+                </span>
+              </div>
+            </td>
+            <td class="{% if s.avg_r >= 0 %}text-success{% else %}text-danger{% endif %} fw-bold">
+              {{ s.avg_r }}R
+            </td>
+            <td><span class="badge bg-secondary">{{ s.retrain_count }}</span></td>
+            <td class="pe-4 text-muted small">{{ s.last_retrained }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">Нет данных</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Win rate chart -->
+{% if stats.per_symbol %}
+<div class="row mb-5">
+  <div class="col-md-6 mb-4">
+    <div class="card p-4">
+      <h6 class="fw-bold mb-3">Win Rate по монетам</h6>
+      <canvas id="winRateChart" height="200"></canvas>
+    </div>
+  </div>
+  <div class="col-md-6 mb-4">
+    <div class="card p-4">
+      <h6 class="fw-bold mb-3">Avg R по монетам</h6>
+      <canvas id="avgRChart" height="200"></canvas>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Recent signals -->
+{% if stats.recent_signals %}
+<div class="card mb-5">
+  <div class="card-header px-4 py-3">
+    <h6 class="mb-0 fw-bold">Последние прогнозы</h6>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr>
+          <th class="ps-4">Монета</th><th>Направление</th><th>Вход</th>
+          <th>TP1</th><th>SL</th><th>RR</th><th>Итог</th><th>R</th><th class="pe-4">Дата</th>
+        </tr></thead>
+        <tbody>
+          {% for sig in stats.recent_signals %}
+          <tr>
+            <td class="ps-4 fw-bold">{{ sig.symbol | replace("USDT","") }}</td>
+            <td><span class="badge {% if sig.direction == 'LONG' %}badge-long{% else %}badge-short{% endif %}">{{ sig.direction }}</span></td>
+            <td>{{ sig.entry }}</td>
+            <td>{{ sig.tp1 }}</td>
+            <td>{{ sig.sl }}</td>
+            <td>{{ sig.rr1 }}</td>
+            <td>
+              {% if sig.result in ['TP1','TP2'] %}<span class="text-success fw-bold">{{ sig.result }}</span>
+              {% elif sig.result == 'SL' %}<span class="text-danger fw-bold">SL</span>
+              {% else %}<span class="text-muted">{{ sig.result }}</span>{% endif %}
+            </td>
+            <td>{% if sig.r_achieved is not none %}
+              <span class="{% if sig.r_achieved > 0 %}text-success{% else %}text-danger{% endif %}">
+                {{ "%.2f"|format(sig.r_achieved) }}R
+              </span>
+            {% else %}—{% endif %}</td>
+            <td class="pe-4 text-muted small">{{ sig.created_at }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if stats.per_symbol %}
+<script>
+const symbols = {{ stats.per_symbol | map(attribute='symbol') | map('replace', 'USDT', '') | list | tojson }};
+const winRates = {{ stats.per_symbol | map(attribute='win_rate') | list | tojson }};
+const avgRs = {{ stats.per_symbol | map(attribute='avg_r') | list | tojson }};
+
+new Chart(document.getElementById('winRateChart'), {
+  type: 'bar',
+  data: {
+    labels: symbols,
+    datasets: [{
+      label: 'Win Rate %',
+      data: winRates,
+      backgroundColor: 'rgba(108,99,255,0.7)',
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { min: 0, max: 100, ticks: { color: '#8888aa' }, grid: { color: '#1e1e3a' } },
+      x: { ticks: { color: '#8888aa' }, grid: { color: '#1e1e3a' } }
+    }
+  }
+});
+
+new Chart(document.getElementById('avgRChart'), {
+  type: 'bar',
+  data: {
+    labels: symbols,
+    datasets: [{
+      label: 'Avg R',
+      data: avgRs,
+      backgroundColor: avgRs.map(v => v >= 0 ? 'rgba(74,222,128,0.7)' : 'rgba(248,113,113,0.7)'),
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { ticks: { color: '#8888aa' }, grid: { color: '#1e1e3a' } },
+      x: { ticks: { color: '#8888aa' }, grid: { color: '#1e1e3a' } }
+    }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}
