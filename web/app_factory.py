@@ -29,11 +29,4 @@ def create_app() -> Flask:
     app.register_blueprint(public_bp)
     app.register_blueprint(admin_bp)
 
-    # Mount existing Flask API under /api/v1
-    try:
-        from app.app import app as legacy_app  # type: ignore
-        # Proxy key routes rather than mounting entire app to avoid conflicts
-    except Exception as e:
-        logging.warning("Legacy app not mounted: %s", e)
-
     return app
